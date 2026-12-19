@@ -12,41 +12,55 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - name: Generate icon.ico
+      - name: Generate icon.ico natively
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          $img = New-Object System.Drawing.Bitmap(256, 256)
-          $gfx = [System.Drawing.Graphics]::FromImage($img)
-          $gfx.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-          $gfx.Clear([System.Drawing.Color]::FromArgb(255, 18, 20, 23))
-          $borderPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 8)
-          $gfx.DrawRectangle($borderPen, 20, 20, 216, 216)
-          $pinBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))
-          $gfx.FillRectangle($pinBrush, 88, 48, 80, 24)
-          $gfx.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 244, 63, 94))), 74, 102, 18, 18)
-          $gfx.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 243, 244, 246))), 104, 104, 76, 14)
-          $gfx.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 245, 158, 11))), 74, 138, 18, 18)
-          $gfx.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 203, 213, 225))), 104, 140, 64, 14)
-          $gfx.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 16, 185, 129))), 74, 174, 18, 18)
-          $gfx.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 148, 163, 184))), 104, 176, 52, 14)
-          $img.Save("icon-256.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $gfx.Dispose()
-          $img.Dispose()
-            \$img.Save("icon-256.png", [System.Drawing.Imaging.ImageFormat]::Png)
-  \$gfx.Dispose()
-  $img.Dispose()$pngBytes = [System.IO.File]::ReadAllBytes("icon-256.png")
-  \$ms = New-Object System.IO.MemoryStream
-  \$bw = New-Object System.IO.BinaryWriter($ms)$bw.Write([UInt16]0)
-  $bw.Write([UInt16]1)$bw.Write([UInt16]1)
-  $bw.Write([Byte]0)$bw.Write([Byte]0)
-  $bw.Write([Byte]0)$bw.Write([Byte]0)
-  $bw.Write([UInt16]1)$bw.Write([UInt16]32)
-  $bw.Write([UInt32]$pngBytes.Length)
-  $bw.Write([UInt32]22)$bw.Write($pngBytes)$bw.Flush()
-  [System.IO.File]::WriteAllBytes("icon.ico", \$ms.ToArray())
-  $bw.Dispose()$ms.Dispose()
+          $bmp = New-Object System.Drawing.Bitmap(256, 256)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+          $g.Clear([System.Drawing.Color]::FromArgb(255, 18, 20, 23))
 
+          $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 10)
+          $g.DrawRectangle($pen, 18, 18, 220, 220)
+
+          $pin = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))
+          $g.FillRectangle($pin, 88, 46, 80, 24)
+
+          $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 244, 63, 94))), 70, 100, 18, 18)
+          $g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 243, 244, 246))), 100, 102, 86, 14)
+
+          $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 245, 158, 11))), 70, 136, 18, 18)
+          $g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 203, 213, 225))), 100, 138, 72, 14)
+
+          $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 16, 185, 129))), 70, 172, 18, 18)
+          $g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 148, 163, 184))), 100, 174, 58, 14)
+
+          $msPng = New-Object System.IO.MemoryStream
+          $bmp.Save($msPng, [System.Drawing.Imaging.ImageFormat]::Png)
+          $pngBytes = $msPng.ToArray()
+          $msPng.Dispose()
+          $g.Dispose()
+          $bmp.Dispose()
+
+          $msIco = New-Object System.IO.MemoryStream
+          $bw = New-Object System.IO.BinaryWriter($msIco)
+          $bw.Write([UInt16]0)
+          $bw.Write([UInt16]1)
+          $bw.Write([UInt16]1)
+          $bw.Write([Byte]0)
+          $bw.Write([Byte]0)
+          $bw.Write([Byte]0)
+          $bw.Write([Byte]0)
+          $bw.Write([UInt16]1)
+          $bw.Write([UInt16]32)
+          $bw.Write([UInt32]$pngBytes.Length)
+          $bw.Write([UInt32]22)
+          $bw.Write($pngBytes)
+          $bw.Flush()
+          [System.IO.File]::WriteAllBytes("icon.ico", $msIco.ToArray())
+          $bw.Dispose()
+          $msIco.Dispose()
       - run: npm run build:exe
       - uses: actions/upload-artifact@v4
         with:
