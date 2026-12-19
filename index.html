@@ -10,15 +10,15 @@
 
     :root {
       --bg-canvas: #121417;
-      --bg-surface: rgba(28, 31, 36, 0.92);
-      --bg-elevated: rgba(38, 42, 49, 0.92);
-      --bg-subtle: rgba(46, 51, 59, 0.85);
-      --border-win: rgba(255, 255, 255, 0.1);
-      --border-win-strong: rgba(255, 255, 255, 0.18);
+      --bg-surface: rgba(28, 31, 36, 0.94);
+      --bg-elevated: rgba(38, 42, 49, 0.94);
+      --bg-subtle: rgba(46, 51, 59, 0.88);
+      --border-win: rgba(255, 255, 255, 0.12);
+      --border-win-strong: rgba(255, 255, 255, 0.22);
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
       --accent: #3b82f6;
-      --panel-opacity: 0.92;
+      --panel-opacity: 0.94;
       --panel-base-rgb: 28, 31, 36;
       --surface-base-rgb: 36, 40, 48;
       --elevated-base-rgb: 44, 49, 59;
@@ -26,11 +26,11 @@
 
     body.theme-light {
       --bg-canvas: #e5e7eb;
-      --bg-surface: rgba(255, 255, 255, 0.92);
-      --bg-elevated: rgba(243, 244, 246, 0.95);
-      --bg-subtle: rgba(229, 231, 235, 0.9);
-      --border-win: rgba(15, 23, 42, 0.12);
-      --border-win-strong: rgba(15, 23, 42, 0.18);
+      --bg-surface: rgba(255, 255, 255, 0.95);
+      --bg-elevated: rgba(243, 244, 246, 0.96);
+      --bg-subtle: rgba(229, 231, 235, 0.92);
+      --border-win: rgba(15, 23, 42, 0.14);
+      --border-win-strong: rgba(15, 23, 42, 0.22);
       --text-main: #111827;
       --text-muted: #4b5563;
       --panel-base-rgb: 255, 255, 255;
@@ -67,6 +67,7 @@
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border-win-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
 
     .win-surface {
@@ -114,19 +115,19 @@
     }
 
     .priority-card-high {
-      border-left: 3px solid #f43f5e !important;
-      background-color: rgba(244, 63, 94, 0.09) !important;
-      border-color: rgba(244, 63, 94, 0.28);
+      border-left: 5px solid #f43f5e !important;
+      background-color: rgba(244, 63, 94, 0.14) !important;
+      border-color: rgba(244, 63, 94, 0.42);
     }
     .priority-card-medium {
-      border-left: 3px solid #f59e0b !important;
-      background-color: rgba(245, 158, 11, 0.09) !important;
-      border-color: rgba(245, 158, 11, 0.28);
+      border-left: 5px solid #f59e0b !important;
+      background-color: rgba(245, 158, 11, 0.14) !important;
+      border-color: rgba(245, 158, 11, 0.42);
     }
     .priority-card-low {
-      border-left: 3px solid #10b981 !important;
-      background-color: rgba(16, 185, 129, 0.09) !important;
-      border-color: rgba(16, 185, 129, 0.28);
+      border-left: 5px solid #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.14) !important;
+      border-color: rgba(16, 185, 129, 0.42);
     }
 
     ::-webkit-scrollbar {
@@ -143,8 +144,6 @@
   </style>
 </head>
 <body class="select-none">
-
-  <div id="notificationStack" class="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-2.5 p-4 pointer-events-none"></div>
 
   <div id="panoContainer" class="w-full h-full win-panel overflow-hidden flex flex-col relative">
     <header id="panelDragHeader" class="electron-drag px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2 bg-black/20">
@@ -171,7 +170,7 @@
             id="winMinBtn"
             type="button"
             class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
-            title="Küçült"
+            title="Küçült / Arka Plana Al"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M3 8.5h10" stroke-linecap="round" />
@@ -193,7 +192,7 @@
             id="winCloseBtn"
             type="button"
             class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-rose-600 transition cursor-pointer"
-            title="Kaydet ve Kapat"
+            title="Kaydet ve Arka Plana Gizle"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
@@ -232,7 +231,7 @@
           <input
             id="searchInput"
             type="text"
-            placeholder="Hatırlatıcı veya not ara..."
+            placeholder="Hatırlatıcı, tarih veya not ara..."
             class="w-full px-2.5 py-1.5 rounded-lg text-xs win-elevated text-gray-100 placeholder-gray-500 focus:outline-none"
           />
           <button
@@ -254,7 +253,7 @@
 
           <select id="sortSelect" class="px-2 py-1 rounded-lg win-elevated text-gray-200 focus:outline-none cursor-pointer">
             <option value="priority">Önceliğe Göre</option>
-            <option value="time">Saate Göre</option>
+            <option value="time">Tarih & Saate Göre</option>
             <option value="newest">En Yeni</option>
           </select>
         </div>
@@ -283,9 +282,9 @@
         <div class="space-y-1">
           <div class="flex items-center justify-between text-gray-300">
             <label for="opacityRange">Pano Şeffaflığı</label>
-            <span id="opacityValueLabel" class="font-mono text-gray-200">%92</span>
+            <span id="opacityValueLabel" class="font-mono text-gray-200">%94</span>
           </div>
-          <input id="opacityRange" type="range" min="35" max="100" value="92" class="w-full accent-blue-500 cursor-pointer" />
+          <input id="opacityRange" type="range" min="35" max="100" value="94" class="w-full accent-blue-500 cursor-pointer" />
         </div>
 
         <div class="space-y-1.5">
@@ -311,7 +310,7 @@
         </div>
 
         <label class="flex items-center justify-between p-2 rounded-lg win-elevated cursor-pointer">
-          <span class="text-gray-200">Saat Gelince Bildirim Paneli Aç</span>
+          <span class="text-gray-200">Oyun / RDP Üstünde Bildirim Penceresi Aç</span>
           <input id="dueAlertsToggle" type="checkbox" class="accent-blue-500 cursor-pointer" checked />
         </label>
       </div>
@@ -345,44 +344,78 @@
     </section>
   </div>
 
-  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
-    <div class="w-full max-w-sm rounded-2xl win-panel p-4 space-y-3 text-xs">
-      <div class="flex items-center justify-between">
+  <!-- GENİŞLETİLMİŞ HATIRLATICI EKLE / DÜZENLE MODALI -->
+  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3">
+    <div id="itemModalCard" class="w-full max-w-md rounded-2xl win-panel p-5 space-y-3.5 text-xs max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
         <h2 id="itemModalTitle" class="text-sm font-semibold text-gray-100">Yeni Hatırlatıcı</h2>
         <button id="closeItemModalBtn" type="button" class="text-gray-400 hover:text-white px-2 py-0.5 rounded cursor-pointer">✕</button>
       </div>
 
-      <form id="itemForm" class="space-y-2.5">
+      <form id="itemForm" class="space-y-3">
         <input type="hidden" id="editItemId" />
+
         <div>
-          <label class="block text-gray-400 mb-1">Başlık</label>
-          <input id="itemTitleInput" type="text" required placeholder="Örn: Faturayı öde" class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none" />
+          <label class="block text-gray-300 font-medium mb-1">Başlık</label>
+          <input
+            id="itemTitleInput"
+            type="text"
+            required
+            placeholder="Örn: Faturayı öde"
+            class="w-full px-3 py-2 rounded-xl win-elevated text-gray-100 focus:outline-none"
+          />
         </div>
-        <div class="grid grid-cols-2 gap-2">
+
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-gray-400 mb-1">Başlık Grubu</label>
-            <select id="itemCategorySelect" class="w-full px-2 py-1.5 rounded-lg win-elevated text-gray-100 cursor-pointer"></select>
+            <label class="block text-gray-300 font-medium mb-1">Başlık Grubu</label>
+            <select id="itemCategorySelect" class="w-full px-2.5 py-2 rounded-xl win-elevated text-gray-100 cursor-pointer"></select>
           </div>
           <div>
-            <label class="block text-gray-400 mb-1">Öncelik</label>
-            <select id="itemPrioritySelect" class="w-full px-2 py-1.5 rounded-lg win-elevated text-gray-100 cursor-pointer">
+            <label class="block text-gray-300 font-medium mb-1">Öncelik</label>
+            <select id="itemPrioritySelect" class="w-full px-2.5 py-2 rounded-xl win-elevated text-gray-100 cursor-pointer">
               <option value="high">Yüksek</option>
               <option value="medium" selected>Orta</option>
               <option value="low">Düşük</option>
             </select>
           </div>
         </div>
-        <div>
-          <label class="block text-gray-400 mb-1">Saat (İsteğe Bağlı)</label>
-          <input id="itemTimeInput" type="time" class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none" />
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-gray-300 font-medium mb-1">Tarih (İsteğe Bağlı)</label>
+            <input
+              id="itemDateInput"
+              type="date"
+              class="w-full px-2.5 py-2 rounded-xl win-elevated text-gray-100 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-gray-300 font-medium mb-1">Saat (İsteğe Bağlı)</label>
+            <input
+              id="itemTimeInput"
+              type="time"
+              class="w-full px-2.5 py-2 rounded-xl win-elevated text-gray-100 focus:outline-none"
+            />
+          </div>
         </div>
+
         <div>
-          <label class="block text-gray-400 mb-1">Not</label>
-          <textarea id="itemNoteInput" rows="2" placeholder="Kısa not ekleyebilirsin..." class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none resize-none"></textarea>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-gray-300 font-medium">Not Detayı</label>
+            <span class="text-[11px] text-gray-400">Tarih boşsa her gün saatinde uyarır</span>
+          </div>
+          <textarea
+            id="itemNoteInput"
+            rows="4"
+            placeholder="Not içeriğini buraya yazabilirsin..."
+            class="w-full px-3 py-2.5 rounded-xl win-elevated text-gray-100 text-sm leading-relaxed focus:outline-none resize-y min-h-[110px]"
+          ></textarea>
         </div>
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" id="cancelItemModalBtn" class="px-3 py-1.5 rounded-lg win-elevated text-gray-300 hover:text-white cursor-pointer">İptal</button>
-          <button type="submit" class="px-3.5 py-1.5 rounded-lg text-white font-medium cursor-pointer" style="background-color: var(--accent);">Kaydet</button>
+
+        <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-white/10">
+          <button type="button" id="cancelItemModalBtn" class="px-3.5 py-2 rounded-xl win-elevated text-gray-300 hover:text-white cursor-pointer">İptal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-white font-semibold cursor-pointer" style="background-color: var(--accent);">Kaydet</button>
         </div>
       </form>
     </div>
@@ -410,6 +443,7 @@
           title: 'Haftalık planı gözden geçir',
           category: 'İş / Günlük',
           priority: 'high',
+          date: '',
           time: '14:30',
           note: 'Öncelikli işleri öne al.',
           done: false,
@@ -418,7 +452,7 @@
       ],
       settings: {
         themeMode: 'dark',
-        opacity: 92,
+        opacity: 94,
         accent: '#3b82f6',
         compactMode: false,
         showNotes: true,
@@ -434,7 +468,6 @@
     let pendingConfirmAction = null;
     const triggeredDueKeys = new Set();
 
-    const notificationStack = document.getElementById('notificationStack');
     const winMinBtn = document.getElementById('winMinBtn');
     const winMaxBtn = document.getElementById('winMaxBtn');
     const winCloseBtn = document.getElementById('winCloseBtn');
@@ -467,12 +500,14 @@
     const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
 
     const itemModal = document.getElementById('itemModal');
+    const itemModalCard = document.getElementById('itemModalCard');
     const itemModalTitle = document.getElementById('itemModalTitle');
     const itemForm = document.getElementById('itemForm');
     const editItemId = document.getElementById('editItemId');
     const itemTitleInput = document.getElementById('itemTitleInput');
     const itemCategorySelect = document.getElementById('itemCategorySelect');
     const itemPrioritySelect = document.getElementById('itemPrioritySelect');
+    const itemDateInput = document.getElementById('itemDateInput');
     const itemTimeInput = document.getElementById('itemTimeInput');
     const itemNoteInput = document.getElementById('itemNoteInput');
 
@@ -502,6 +537,9 @@
       try {
         localStorage.setItem(STORAGE_KEY, serialized);
       } catch (_) {}
+      if (window.panoWindow && typeof window.panoWindow.syncState === 'function') {
+        window.panoWindow.syncState(serialized);
+      }
       return serialized;
     }
 
@@ -529,7 +567,7 @@
       const { themeMode, opacity, accent, showCompleted, priorityFilter: pFilter, sortBy, compactMode, showNotes, dueAlerts, autoStart } = state.settings;
       document.body.classList.toggle('theme-light', themeMode === 'light');
       themeModeSelect.value = themeMode === 'light' ? 'light' : 'dark';
-      const clampedOpacity = Math.min(100, Math.max(35, Number(opacity) || 92));
+      const clampedOpacity = Math.min(100, Math.max(35, Number(opacity) || 94));
       document.documentElement.style.setProperty('--panel-opacity', (clampedOpacity / 100).toFixed(2));
       document.documentElement.style.setProperty('--accent', accent || '#3b82f6');
       opacityRange.value = String(clampedOpacity);
@@ -570,6 +608,13 @@
       return div.innerHTML;
     }
 
+    function formatScheduleBadge(item) {
+      const parts = [];
+      if (item.date) parts.push(`📅 ${item.date}`);
+      if (item.time) parts.push(`⏰ ${item.time}`);
+      return parts.length > 0 ? `<span class="text-[11px] font-medium text-gray-200">${escapeHtml(parts.join(' · '))}</span>` : '';
+    }
+
     function renderBoard() {
       const query = (searchInput.value || '').trim().toLowerCase();
       const activeCount = state.items.filter((i) => !i.done).length;
@@ -580,7 +625,7 @@
         if (!state.settings.showCompleted && item.done) return false;
         if (state.settings.priorityFilter !== 'all' && item.priority !== state.settings.priorityFilter) return false;
         if (query) {
-          const hay = `${item.title} ${item.note || ''} ${item.category || ''}`.toLowerCase();
+          const hay = `${item.title} ${item.note || ''} ${item.category || ''} ${item.date || ''}`.toLowerCase();
           if (!hay.includes(query)) return false;
         }
         return true;
@@ -588,7 +633,11 @@
 
       filtered.sort((a, b) => {
         if (a.done !== b.done) return a.done ? 1 : -1;
-        if (state.settings.sortBy === 'time') return (a.time || '99:99').localeCompare(b.time || '99:99');
+        if (state.settings.sortBy === 'time') {
+          const aKey = `${a.date || '9999-99-99'} ${a.time || '99:99'}`;
+          const bKey = `${b.date || '9999-99-99'} ${b.time || '99:99'}`;
+          return aKey.localeCompare(bKey);
+        }
         if (state.settings.sortBy === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
         return getPriorityRank(a.priority) - getPriorityRank(b.priority);
       });
@@ -611,22 +660,22 @@
         } else {
           catItems.forEach((item) => {
             const cardEl = document.createElement('div');
-            cardEl.className = `p-2 rounded-lg win-elevated ${getPriorityCardClass(item.priority)} flex items-start justify-between gap-2 ${item.done ? 'opacity-60' : ''}`;
+            cardEl.className = `p-2.5 rounded-lg win-elevated ${getPriorityCardClass(item.priority)} flex items-start justify-between gap-2 ${item.done ? 'opacity-60' : ''}`;
             cardEl.innerHTML = `
               <div class="flex items-start gap-2 min-w-0 flex-1">
                 <input type="checkbox" ${item.done ? 'checked' : ''} data-action="toggle-done" data-id="${escapeHtml(item.id)}" class="mt-0.5 accent-blue-500 cursor-pointer shrink-0" />
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-100'} break-words">${escapeHtml(item.title)}</div>
+                  <div class="text-xs font-semibold ${item.done ? 'line-through text-gray-400' : 'text-white'} break-words">${escapeHtml(item.title)}</div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
                     ${getPriorityBadge(item.priority)}
-                    ${item.time ? `<span class="text-[10px] text-gray-400">⏰ ${escapeHtml(item.time)}</span>` : ''}
+                    ${formatScheduleBadge(item)}
                   </div>
-                  ${state.settings.showNotes && !state.settings.compactMode && item.note ? `<div class="text-[11px] text-gray-400 mt-1 break-words">${escapeHtml(item.note)}</div>` : ''}
+                  ${state.settings.showNotes && !state.settings.compactMode && item.note ? `<div class="text-xs font-medium text-gray-100 mt-1.5 leading-relaxed break-words bg-black/25 rounded-lg px-2 py-1.5 border border-white/10">${escapeHtml(item.note)}</div>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-[11px] text-gray-300 hover:text-white cursor-pointer">✎</button>
-                <button type="button" data-action="delete-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-[11px] text-rose-300 hover:text-rose-200 cursor-pointer">✕</button>
+                <button type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-xs text-gray-200 hover:text-white cursor-pointer" title="Düzenle">✎</button>
+                <button type="button" data-action="delete-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-xs text-rose-300 hover:text-rose-200 cursor-pointer" title="Sil">✕</button>
               </div>
             `;
             bodyEl.appendChild(cardEl);
@@ -665,67 +714,39 @@
       pendingConfirmAction = null;
     }
 
-    function showScreenNotification(item) {
-      const card = document.createElement('div');
-      card.className = `pointer-events-auto w-full max-w-[360px] rounded-2xl win-panel ${getPriorityCardClass(item.priority)} p-3.5 text-xs shadow-2xl space-y-2`;
-      card.innerHTML = `
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span>🔔</span>
-            <span class="text-[11px] font-semibold uppercase text-gray-300 truncate">${escapeHtml(item.category)}</span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            ${getPriorityBadge(item.priority)}
-            <button type="button" data-toast-action="dismiss" class="text-gray-400 hover:text-white px-1 rounded cursor-pointer">✕</button>
-          </div>
-        </div>
-        <div class="text-xs font-semibold text-gray-100 break-words">${escapeHtml(item.title)}</div>
-        ${item.time ? `<div class="text-[11px] text-gray-300">⏰ Saat: ${escapeHtml(item.time)}</div>` : ''}
-        ${item.note ? `<div class="text-[11px] text-gray-300 bg-black/20 rounded-lg p-1.5 break-words">${escapeHtml(item.note)}</div>` : ''}
-        <div class="flex items-center justify-end gap-1.5 pt-0.5">
-          <button type="button" data-toast-action="snooze" class="px-2.5 py-1 rounded-lg win-elevated text-[11px] text-gray-200 cursor-pointer">+10 dk Ertele</button>
-          <button type="button" data-toast-action="complete" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-white cursor-pointer" style="background-color: var(--accent);">Tamamlandı</button>
-        </div>
-      `;
-      const removeToast = () => card.remove();
-      card.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-toast-action]');
-        if (!btn) return;
-        const action = btn.dataset.toastAction;
-        if (action === 'dismiss') removeToast();
-        if (action === 'complete') {
-          item.done = true;
-          saveState();
-          renderBoard();
-          removeToast();
-        }
-        if (action === 'snooze') {
-          const now = new Date();
-          const baseMins = item.time && /^\d{2}:\d{2}$/.test(item.time)
-            ? Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3, 5))
-            : now.getHours() * 60 + now.getMinutes();
-          const nextMins = (baseMins + 10) % (24 * 60);
-          item.time = `${String(Math.floor(nextMins / 60)).padStart(2, '0')}:${String(nextMins % 60).padStart(2, '0')}`;
-          triggeredDueKeys.delete(`${item.id}-${item.time}`);
-          saveState();
-          renderBoard();
-          removeToast();
-        }
-      });
-      notificationStack.appendChild(card);
-      setTimeout(removeToast, 12000);
+    function triggerOverlayAlert(item) {
+      const payload = {
+        id: item.id,
+        title: item.title,
+        category: item.category,
+        priority: item.priority,
+        date: item.date || '',
+        time: item.time || '',
+        note: item.note || '',
+        themeMode: state.settings.themeMode,
+        accent: state.settings.accent
+      };
+      if (window.panoWindow && typeof window.panoWindow.openOverlayAlert === 'function') {
+        window.panoWindow.openOverlayAlert(payload);
+      }
     }
 
     function checkDueReminders() {
       if (state.settings.dueAlerts === false) return;
       const now = new Date();
+      const yyyy = String(now.getFullYear());
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const currentYYYYMMDD = `${yyyy}-${mm}-${dd}`;
       const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
       state.items.forEach((item) => {
         if (item.done || !item.time || item.time !== currentHHMM) return;
-        const key = `${item.id}-${item.time}`;
+        if (item.date && item.date !== currentYYYYMMDD) return;
+        const key = `${item.id}-${currentYYYYMMDD}-${item.time}`;
         if (triggeredDueKeys.has(key)) return;
         triggeredDueKeys.add(key);
-        showScreenNotification(item);
+        triggerOverlayAlert(item);
       });
     }
 
@@ -741,13 +762,23 @@
     }
 
     function openItemModal(item = null) {
-      itemModalTitle.textContent = item ? 'Hatırlatıcıyı Düzenle' : 'Yeni Hatırlatıcı';
+      const isEditing = Boolean(item);
+      itemModalTitle.textContent = isEditing ? 'Hatırlatıcıyı Düzenle' : 'Yeni Hatırlatıcı';
+      itemModalCard.className = isEditing
+        ? 'w-full max-w-lg rounded-2xl win-panel p-5 space-y-3.5 text-xs max-h-[92vh] overflow-y-auto'
+        : 'w-full max-w-md rounded-2xl win-panel p-5 space-y-3.5 text-xs max-h-[92vh] overflow-y-auto';
+      itemNoteInput.rows = isEditing ? 6 : 4;
+      itemNoteInput.className = isEditing
+        ? 'w-full px-3.5 py-3 rounded-xl win-elevated text-gray-100 text-sm leading-relaxed focus:outline-none resize-y min-h-[165px]'
+        : 'w-full px-3 py-2.5 rounded-xl win-elevated text-gray-100 text-sm leading-relaxed focus:outline-none resize-y min-h-[110px]';
+
       editItemId.value = item ? item.id : '';
       itemTitleInput.value = item ? item.title : '';
       populateCategorySelect(item ? item.category : state.categories[0]);
       itemPrioritySelect.value = item ? item.priority : 'medium';
-      itemTimeInput.value = item ? item.time : '';
-      itemNoteInput.value = item ? item.note : '';
+      itemDateInput.value = item ? (item.date || '') : '';
+      itemTimeInput.value = item ? (item.time || '') : '';
+      itemNoteInput.value = item ? (item.note || '') : '';
       itemModal.classList.remove('hidden');
       itemTitleInput.focus();
     }
@@ -793,6 +824,7 @@
         title,
         category: itemCategorySelect.value || state.categories[0],
         priority: itemPrioritySelect.value || 'medium',
+        date: itemDateInput.value || '',
         time: itemTimeInput.value || '',
         note: itemNoteInput.value.trim()
       };
@@ -954,6 +986,31 @@
       });
     });
 
+    if (window.panoWindow && typeof window.panoWindow.onAlertAction === 'function') {
+      window.panoWindow.onAlertAction((actionPayload) => {
+        if (!actionPayload || !actionPayload.id) return;
+        const target = state.items.find((i) => i.id === actionPayload.id);
+        if (!target) return;
+
+        if (actionPayload.action === 'complete') {
+          target.done = true;
+          saveState();
+          renderBoard();
+        } else if (actionPayload.action === 'snooze') {
+          const now = new Date();
+          const baseMins = target.time && /^\d{2}:\d{2}$/.test(target.time)
+            ? Number(target.time.slice(0, 2)) * 60 + Number(target.time.slice(3, 5))
+            : now.getHours() * 60 + now.getMinutes();
+          const nextMins = (baseMins + 10) % (24 * 60);
+          target.time = `${String(Math.floor(nextMins / 60)).padStart(2, '0')}:${String(nextMins % 60).padStart(2, '0')}`;
+          const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          triggeredDueKeys.delete(`${target.id}-${todayStr}-${target.time}`);
+          saveState();
+          renderBoard();
+        }
+      });
+    }
+
     window.addEventListener('beforeunload', () => saveState());
     if (window.panoWindow && typeof window.panoWindow.onFlushBeforeClose === 'function') {
       window.panoWindow.onFlushBeforeClose(() => flushAndCloseApp());
@@ -967,8 +1024,9 @@
 
     applyVisualSettings();
     renderBoard();
+    saveState();
     checkDueReminders();
-    setInterval(checkDueReminders, 15000);
+    setInterval(checkDueReminders, 10000);
   </script>
 </body>
 </html>
