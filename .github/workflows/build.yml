@@ -33,7 +33,20 @@ jobs:
           $img.Save("icon-256.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $gfx.Dispose()
           $img.Dispose()
-          node -e "const pngToIco = require('png-to-ico'); const fs = require('fs'); pngToIco('icon-256.png').then(buf => fs.writeFileSync('icon.ico', buf));"
+            \$img.Save("icon-256.png", [System.Drawing.Imaging.ImageFormat]::Png)
+  \$gfx.Dispose()
+  $img.Dispose()$pngBytes = [System.IO.File]::ReadAllBytes("icon-256.png")
+  \$ms = New-Object System.IO.MemoryStream
+  \$bw = New-Object System.IO.BinaryWriter($ms)$bw.Write([UInt16]0)
+  $bw.Write([UInt16]1)$bw.Write([UInt16]1)
+  $bw.Write([Byte]0)$bw.Write([Byte]0)
+  $bw.Write([Byte]0)$bw.Write([Byte]0)
+  $bw.Write([UInt16]1)$bw.Write([UInt16]32)
+  $bw.Write([UInt32]$pngBytes.Length)
+  $bw.Write([UInt32]22)$bw.Write($pngBytes)$bw.Flush()
+  [System.IO.File]::WriteAllBytes("icon.ico", \$ms.ToArray())
+  $bw.Dispose()$ms.Dispose()
+
       - run: npm run build:exe
       - uses: actions/upload-artifact@v4
         with:
