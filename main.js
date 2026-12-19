@@ -7,10 +7,76 @@ let alertWindow = null;
 let tray = null;
 let isQuitting = false;
 let lastKnownState = null;
+let saveBoundsTimer = null;
 const triggeredDueKeys = new Set();
 
 function getBackupFilePath() {
   return path.join(app.getPath('userData'), 'pano-backup.json');
+}
+
+function getBoundsFilePath() {
+  return path.join(app.getPath('userData'), 'window-bounds.json');
+}
+
+function isValidBounds(bounds) {
+  if (!bounds || typeof bounds !== 'object') return false;
+  const { x, y, width, height } = bounds;
+  if (typeof width !== 'number' || typeof height !== 'number') return false;
+  if (width < 320 || height < 320) return false;
+  if (typeof x !== 'number' || typeof y !== 'number') return false;
+  if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(width) || Number.isNaN(height)) return false;
+
+  // Kaydedilen pencere görünür ekran alanlarından en az birinin içinde mi kontrol et
+  const displays = screen.getAllDisplays();
+  const centerX = x + width / 2;
+  const centerY = y + height / 2;
+  return displays.some((display) => {
+    const area = display.workArea;
+    return (
+      centerX >= area.x - 40 &&
+      centerX <= area.x + area.width + 40 &&
+      centerY >= area.y - 40 &&
+      centerY <= area.y + area.height + 40
+    );
+  });
+}
+
+function readWindowBounds() {
+  try {
+    const boundsPath = getBoundsFilePath();
+    if (!fs.existsSync(boundsPath)) return null;
+    const raw = fs.readFileSync(boundsPath, 'utf8');
+    const parsed = JSON.parse(raw);
+    return isValidBounds(parsed) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeWindowBounds() {
+  try {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) return;
+    const bounds = mainWindow.getNormalBounds ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+    if (!isValidBounds(bounds)) return;
+    fs.writeFileSync(
+      getBoundsFilePath(),
+      JSON.stringify({
+        x: Math.round(bounds.x),
+        y: Math.round(bounds.y),
+        width: Math.round(bounds.width),
+        height: Math.round(bounds.height)
+      }),
+      'utf8'
+    );
+  } catch (_) {}
+}
+
+function scheduleSaveWindowBounds() {
+  if (saveBoundsTimer) clearTimeout(saveBoundsTimer);
+  saveBoundsTimer = setTimeout(() => {
+    writeWindowBounds();
+  }, 150);
 }
 
 function readPersistedState() {
@@ -64,10 +130,13 @@ function setAutoStartEnabled(enabled) {
 
 function createWindow() {
   const iconPath = path.join(__dirname, 'icon.ico');
+  const savedBounds = readWindowBounds();
 
   mainWindow = new BrowserWindow({
-    width: 480,
-    height: 680,
+    x: savedBounds ? savedBounds.x : undefined,
+    y: savedBounds ? savedBounds.y : undefined,
+    width: savedBounds ? savedBounds.width : 480,
+    height: savedBounds ? savedBounds.height : 680,
     minWidth: 320,
     minHeight: 320,
     resizable: true,
@@ -85,14 +154,19 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
+  mainWindow.on('move', scheduleSaveWindowBounds);
+  mainWindow.on('resize', scheduleSaveWindowBounds);
+
   mainWindow.on('minimize', (e) => {
     e.preventDefault();
+    writeWindowBounds();
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.hide();
     }
   });
 
   mainWindow.on('close', (e) => {
+    writeWindowBounds();
     if (!isQuitting) {
       e.preventDefault();
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -109,10 +183,10 @@ function createWindow() {
 
 function buildAlertHtml(payload) {
   const safe = (v) => String(v || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
   const accent = /^#[0-9a-fA-F]{6}$/.test(payload.accent || '') ? payload.accent : '#3b82f6';
   const priorityLabel = payload.priority === 'high' ? 'YÜKSEK ÖNCELİK' : payload.priority === 'low' ? 'DÜŞÜK ÖNCELİK' : 'ORTA ÖNCELİK';
@@ -360,13 +434,20 @@ ipcMain.on('alert-window-action', (_event, data) => {
 
 ipcMain.on('window-control', (_event, action) => {
   if (!mainWindow) return;
-  if (action === 'minimize') mainWindow.hide();
-  else if (action === 'toggle-maximize') {
+  if (action === 'minimize') {
+    writeWindowBounds();
+    mainWindow.hide();
+  } else if (action === 'toggle-maximize') {
     mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
-  } else if (action === 'close') mainWindow.hide();
+    scheduleSaveWindowBounds();
+  } else if (action === 'close') {
+    writeWindowBounds();
+    mainWindow.hide();
+  }
 });
 
 ipcMain.on('save-and-close-now', (_event, payload) => {
+  writeWindowBounds();
   writePersistedState(payload);
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.hide();
@@ -396,6 +477,7 @@ function createTray() {
     {
       label: 'Tamamen Çıkış',
       click: () => {
+        writeWindowBounds();
         isQuitting = true;
         if (alertWindow && !alertWindow.isDestroyed()) {
           alertWindow.destroy();
@@ -441,6 +523,10 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on('before-quit', () => {
+  writeWindowBounds();
 });
 
 app.on('window-all-closed', () => {
