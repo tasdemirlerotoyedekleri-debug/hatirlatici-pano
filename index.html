@@ -18,7 +18,6 @@
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
       --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.18);
       --panel-opacity: 0.92;
       --panel-base-rgb: 28, 31, 36;
       --surface-base-rgb: 36, 40, 48;
@@ -47,54 +46,27 @@
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100vh;
+      width: 100%;
+      height: 100%;
       background-color: var(--bg-canvas);
       color: var(--text-main);
-      overflow-x: hidden;
+      overflow: hidden;
       transition: background-color 0.18s ease, color 0.18s ease;
     }
 
-    /* Konumlandırma sınıfları */
-    .pos-center {
-      position: relative;
-      margin: 16px auto;
-    }
-    .pos-top-left {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      margin: 0;
-      z-index: 40;
-    }
-    .pos-top-right {
-      position: fixed;
-      top: 12px;
-      right: 12px;
-      margin: 0;
-      z-index: 40;
-    }
-    .pos-bottom-left {
-      position: fixed;
-      bottom: 12px;
-      left: 12px;
-      margin: 0;
-      z-index: 40;
-    }
-    .pos-bottom-right {
-      position: fixed;
-      bottom: 12px;
-      right: 12px;
-      margin: 0;
-      z-index: 40;
+    .electron-drag {
+      -webkit-app-region: drag;
     }
 
-    /* Windows dark şeffaf pano yüzeyi */
+    .electron-no-drag {
+      -webkit-app-region: no-drag;
+    }
+
     .win-panel {
       background-color: rgba(var(--panel-base-rgb), var(--panel-opacity));
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border-win-strong);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     }
 
     .win-surface {
@@ -121,13 +93,9 @@
       color: #6b7280 !important;
     }
 
-    body.theme-light .border-white\/10 {
+    body.theme-light .border-white\/10,
+    body.theme-light .border-white\/15 {
       border-color: rgba(15, 23, 42, 0.12) !important;
-    }
-
-    body.theme-light .border-white\/15,
-    body.theme-light .border-white\/20 {
-      border-color: rgba(15, 23, 42, 0.16) !important;
     }
 
     body.theme-light .bg-black\/20,
@@ -145,19 +113,6 @@
       background-color: rgba(15, 23, 42, 0.07) !important;
     }
 
-    body.theme-light .placeholder-gray-500::placeholder {
-      color: #6b7280 !important;
-    }
-
-    body.theme-light ::-webkit-scrollbar-thumb {
-      background: rgba(15, 23, 42, 0.22);
-    }
-
-    body.theme-light ::-webkit-scrollbar-thumb:hover {
-      background: rgba(15, 23, 42, 0.35);
-    }
-
-    /* Öncelik durumuna göre kart renkleri (Dark ve Normal/Light mod uyumlu) */
     .priority-card-high {
       border-left: 3px solid #f43f5e !important;
       background-color: rgba(244, 63, 94, 0.09) !important;
@@ -174,63 +129,6 @@
       border-color: rgba(16, 185, 129, 0.28);
     }
 
-    body.theme-light .priority-card-high {
-      border-left: 3px solid #e11d48 !important;
-      background-color: rgba(225, 29, 72, 0.08) !important;
-      border-color: rgba(225, 29, 72, 0.25);
-    }
-    body.theme-light .priority-card-medium {
-      border-left: 3px solid #d97706 !important;
-      background-color: rgba(217, 119, 6, 0.09) !important;
-      border-color: rgba(217, 119, 6, 0.25);
-    }
-    body.theme-light .priority-card-low {
-      border-left: 3px solid #059669 !important;
-      background-color: rgba(5, 150, 105, 0.08) !important;
-      border-color: rgba(5, 150, 105, 0.25);
-    }
-
-    /* Boyutlandırma tutamaçları */
-    .resize-handle-right {
-      position: absolute;
-      top: 8px;
-      right: 0;
-      width: 6px;
-      height: calc(100% - 16px);
-      cursor: ew-resize;
-      z-index: 30;
-    }
-    .resize-handle-left {
-      position: absolute;
-      top: 8px;
-      left: 0;
-      width: 6px;
-      height: calc(100% - 16px);
-      cursor: ew-resize;
-      z-index: 30;
-    }
-    .resize-handle-bottom {
-      position: absolute;
-      bottom: 0;
-      left: 8px;
-      width: calc(100% - 16px);
-      height: 6px;
-      cursor: ns-resize;
-      z-index: 30;
-    }
-    .resize-handle-corner {
-      position: absolute;
-      bottom: 0;
-      right: 0;
-      width: 14px;
-      height: 14px;
-      cursor: nwse-resize;
-      z-index: 35;
-      border-bottom-right-radius: 12px;
-      background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, 0.28) 50%);
-    }
-
-    /* Özel ince kaydırma çubuğu */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -242,87 +140,23 @@
       background: rgba(255, 255, 255, 0.16);
       border-radius: 9999px;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(255, 255, 255, 0.28);
-    }
-
-    /* Ekran bildirimi giriş ve titreşim animasyonları */
-    @keyframes toastSlideIn {
-      from {
-        opacity: 0;
-        transform: translateY(-10px) scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    @keyframes notifShakeAlert {
-      0%, 100% {
-        transform: translateX(0) rotate(0deg);
-      }
-      15% {
-        transform: translateX(-7px) rotate(-0.8deg);
-      }
-      30% {
-        transform: translateX(7px) rotate(0.8deg);
-      }
-      45% {
-        transform: translateX(-6px) rotate(-0.6deg);
-      }
-      60% {
-        transform: translateX(6px) rotate(0.6deg);
-      }
-      75% {
-        transform: translateX(-3px) rotate(-0.3deg);
-      }
-      90% {
-        transform: translateX(3px) rotate(0.3deg);
-      }
-    }
-
-    .notif-toast-enter {
-      animation: toastSlideIn 0.2s ease-out forwards;
-    }
-
-    .notif-shake-alert {
-      animation: notifShakeAlert 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 2;
-    }
   </style>
 </head>
-<body class="p-2 sm:p-4 select-none">
+<body class="select-none">
 
-  <!-- EKRAN BİLDİRİM PANELİ (EKRANIN TAM MERKEZİNDE BELİREN UYARI KARTI) -->
   <div id="notificationStack" class="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-2.5 p-4 pointer-events-none"></div>
 
-  <!-- Ana Pano Kapsayıcısı -->
-  <div id="panoContainer" class="pos-center w-full max-w-[440px] rounded-2xl win-panel overflow-hidden flex flex-col relative">
-    <!-- Kenar & Köşe Boyutlandırma Tutamaçları -->
-    <div id="resizeLeft" class="resize-handle-left" title="Genişliği ayarla"></div>
-    <div id="resizeRight" class="resize-handle-right" title="Genişliği ayarla"></div>
-    <div id="resizeBottom" class="resize-handle-bottom" title="Yüksekliği ayarla"></div>
-    <div id="resizeCorner" class="resize-handle-corner" title="Boyutu sürükleyerek ayarla"></div>
-
-    <!-- Üst Başlık Çubuğu (Sürüklenebilir) -->
-    <header id="panelDragHeader" class="px-3.5 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 cursor-move bg-black/20">
+  <div id="panoContainer" class="w-full h-full win-panel overflow-hidden flex flex-col relative">
+    <header id="panelDragHeader" class="electron-drag px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2 bg-black/20">
       <div class="flex items-center gap-2 min-w-0">
-        <span id="accentDot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: var(--accent);"></span>
+        <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-[11px] font-bold text-white" style="background-color: var(--accent);">📌</span>
         <div class="truncate">
           <div class="text-xs font-semibold tracking-wide text-gray-100 uppercase truncate">Hatırlatıcı Pano</div>
           <div id="headerSummary" class="text-[11px] text-gray-400 truncate">0 aktif · 0 tamamlandı</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button
-          id="testNotifBtn"
-          type="button"
-          class="px-2 py-1 rounded-lg text-xs win-elevated text-gray-200 hover:text-white transition cursor-pointer"
-          title="Örnek bildirim paneli göster"
-        >
-          🔔 Test
-        </button>
+      <div class="electron-no-drag flex items-center gap-1 shrink-0">
         <button
           id="openAddModalBtn"
           type="button"
@@ -331,16 +165,49 @@
         >
           + Ekle
         </button>
+
+        <div class="flex items-center gap-0.5 ml-1 pl-1.5 border-l border-white/15">
+          <button
+            id="winMinBtn"
+            type="button"
+            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            title="Küçült"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 8.5h10" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <button
+            id="winMaxBtn"
+            type="button"
+            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            title="Büyüt / Geri Al"
+          >
+            <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3.5" y="3.5" width="9" height="9" rx="1.2" />
+            </svg>
+          </button>
+
+          <button
+            id="winCloseBtn"
+            type="button"
+            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-rose-600 transition cursor-pointer"
+            title="Kaydet ve Kapat"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- Uyarı / Bildirim Bandı -->
     <div id="bannerBox" class="hidden px-3 py-2 text-xs bg-amber-500/15 border-b border-amber-400/30 text-amber-200 flex items-center justify-between gap-2">
       <span id="bannerText" class="leading-snug"></span>
       <button id="closeBannerBtn" type="button" class="text-amber-300 hover:text-white text-xs px-1.5 py-0.5 rounded cursor-pointer">✕</button>
     </div>
 
-    <!-- Sekmeler -->
     <nav class="grid grid-cols-2 gap-1 p-1.5 mx-3 mt-2.5 rounded-xl win-surface text-xs font-medium">
       <button
         id="tabBoardBtn"
@@ -359,42 +226,33 @@
       </button>
     </nav>
 
-    <!-- PANO GÖRÜNÜMÜ -->
-    <main id="boardView" class="p-3 space-y-2.5 flex-1 overflow-y-auto max-h-[68vh]">
-      <!-- Arama ve Filtreler -->
+    <main id="boardView" class="p-3 space-y-2.5 flex-1 overflow-y-auto">
       <div class="space-y-2">
         <div class="flex items-center gap-1.5">
           <input
             id="searchInput"
             type="text"
             placeholder="Hatırlatıcı veya not ara..."
-            class="w-full px-2.5 py-1.5 rounded-lg text-xs win-elevated text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            class="w-full px-2.5 py-1.5 rounded-lg text-xs win-elevated text-gray-100 placeholder-gray-500 focus:outline-none"
           />
           <button
             id="toggleCompletedBtn"
             type="button"
             class="px-2.5 py-1.5 rounded-lg text-xs win-elevated text-gray-300 hover:text-white shrink-0 cursor-pointer"
-            title="Tamamlananları göster/gizle"
           >
             Bitenler
           </button>
         </div>
 
         <div class="flex items-center justify-between gap-1.5 text-[11px]">
-          <select
-            id="priorityFilter"
-            class="px-2 py-1 rounded-lg win-elevated text-gray-200 focus:outline-none cursor-pointer"
-          >
+          <select id="priorityFilter" class="px-2 py-1 rounded-lg win-elevated text-gray-200 focus:outline-none cursor-pointer">
             <option value="all">Tüm Öncelikler</option>
             <option value="high">Yüksek Öncelik</option>
             <option value="medium">Orta Öncelik</option>
             <option value="low">Düşük Öncelik</option>
           </select>
 
-          <select
-            id="sortSelect"
-            class="px-2 py-1 rounded-lg win-elevated text-gray-200 focus:outline-none cursor-pointer"
-          >
+          <select id="sortSelect" class="px-2 py-1 rounded-lg win-elevated text-gray-200 focus:outline-none cursor-pointer">
             <option value="priority">Önceliğe Göre</option>
             <option value="time">Saate Göre</option>
             <option value="newest">En Yeni</option>
@@ -402,15 +260,17 @@
         </div>
       </div>
 
-      <!-- Gruplanmış Hatırlatıcı Listesi -->
       <div id="groupsContainer" class="space-y-2.5"></div>
     </main>
 
-    <!-- AYARLAR GÖRÜNÜMÜ -->
-    <section id="settingsView" class="hidden p-3 space-y-3 flex-1 overflow-y-auto max-h-[68vh] text-xs">
-      <!-- Şeffaflık & Tema -->
+    <section id="settingsView" class="hidden p-3 space-y-3 flex-1 overflow-y-auto text-xs">
       <div class="p-3 rounded-xl win-surface space-y-3">
-        <div class="font-semibold text-gray-100">Görünüm ve Şeffaflık</div>
+        <div class="font-semibold text-gray-100">Sistem ve Görünüm</div>
+
+        <label class="flex items-center justify-between p-2 rounded-lg win-elevated cursor-pointer">
+          <span class="text-gray-200">PC Açılınca Otomatik Aç</span>
+          <input id="autoStartToggle" type="checkbox" class="accent-blue-500 cursor-pointer" checked />
+        </label>
 
         <div class="space-y-1">
           <label for="themeModeSelect" class="block text-gray-300">Tema Modu</label>
@@ -425,25 +285,17 @@
             <label for="opacityRange">Pano Şeffaflığı</label>
             <span id="opacityValueLabel" class="font-mono text-gray-200">%92</span>
           </div>
-          <input
-            id="opacityRange"
-            type="range"
-            min="35"
-            max="100"
-            value="92"
-            class="w-full accent-blue-500 cursor-pointer"
-          />
-          <div class="text-[11px] text-gray-400">Düşük yüzde daha fazla saydamlık sağlar.</div>
+          <input id="opacityRange" type="range" min="35" max="100" value="92" class="w-full accent-blue-500 cursor-pointer" />
         </div>
 
         <div class="space-y-1.5">
           <div class="text-gray-300">Vurgu Rengi</div>
           <div class="flex items-center gap-2" id="accentSwatches">
-            <button type="button" data-accent="#3b82f6" class="w-6 h-6 rounded-full bg-blue-500 ring-2 ring-white/70 cursor-pointer" title="Mavi"></button>
-            <button type="button" data-accent="#10b981" class="w-6 h-6 rounded-full bg-emerald-500 cursor-pointer" title="Zümrüt"></button>
-            <button type="button" data-accent="#8b5cf6" class="w-6 h-6 rounded-full bg-violet-500 cursor-pointer" title="Mor"></button>
-            <button type="button" data-accent="#f59e0b" class="w-6 h-6 rounded-full bg-amber-500 cursor-pointer" title="Kehribar"></button>
-            <button type="button" data-accent="#ec4899" class="w-6 h-6 rounded-full bg-pink-500 cursor-pointer" title="Pembe"></button>
+            <button type="button" data-accent="#3b82f6" class="w-6 h-6 rounded-full bg-blue-500 ring-2 ring-white/70 cursor-pointer"></button>
+            <button type="button" data-accent="#10b981" class="w-6 h-6 rounded-full bg-emerald-500 cursor-pointer"></button>
+            <button type="button" data-accent="#8b5cf6" class="w-6 h-6 rounded-full bg-violet-500 cursor-pointer"></button>
+            <button type="button" data-accent="#f59e0b" class="w-6 h-6 rounded-full bg-amber-500 cursor-pointer"></button>
+            <button type="button" data-accent="#ec4899" class="w-6 h-6 rounded-full bg-pink-500 cursor-pointer"></button>
           </div>
         </div>
 
@@ -464,37 +316,8 @@
         </label>
       </div>
 
-      <!-- Konum ve Hazır Boyut -->
-      <div class="p-3 rounded-xl win-surface space-y-2.5">
-        <div class="font-semibold text-gray-100">Konum ve Hızlı Boyut</div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label for="positionSelect" class="block text-[11px] text-gray-400 mb-1">Ekrandaki Konum</label>
-            <select id="positionSelect" class="w-full px-2 py-1.5 rounded-lg win-elevated text-gray-100 cursor-pointer">
-              <option value="center">Ortada</option>
-              <option value="top-left">Sol Üst</option>
-              <option value="top-right">Sağ Üst</option>
-              <option value="bottom-left">Sol Alt</option>
-              <option value="bottom-right">Sağ Alt</option>
-            </select>
-          </div>
-          <div>
-            <label for="sizePresetSelect" class="block text-[11px] text-gray-400 mb-1">Genişlik Kalıbı</label>
-            <select id="sizePresetSelect" class="w-full px-2 py-1.5 rounded-lg win-elevated text-gray-100 cursor-pointer">
-              <option value="360">Dar (360px)</option>
-              <option value="440">Orta (440px)</option>
-              <option value="560">Geniş (560px)</option>
-            </select>
-          </div>
-        </div>
-        <div class="text-[11px] text-gray-400">İpucu: Pano kenarlarından veya sağ alt köşesinden fareyle de boyutlandırabilir, üst çubuktan sürükleyebilirsin.</div>
-      </div>
-
-      <!-- Başlık Grupları Yönetimi -->
       <div class="p-3 rounded-xl win-surface space-y-2.5">
         <div class="font-semibold text-gray-100">Başlık Grupları</div>
-        <div class="text-[11px] text-gray-400">Başlık içinde kayıt veya not varsa silinmez; boşsa onay penceresi açılır.</div>
-
         <div class="flex items-center gap-1.5">
           <input
             id="newCategoryInput"
@@ -511,25 +334,18 @@
             Ekle
           </button>
         </div>
-
         <div id="categoryList" class="space-y-1.5"></div>
       </div>
 
-      <!-- Varsayılana Dön -->
       <div class="flex items-center justify-between pt-1">
-        <button
-          id="resetDefaultsBtn"
-          type="button"
-          class="px-3 py-1.5 rounded-lg win-elevated text-rose-300 hover:text-rose-200 transition cursor-pointer"
-        >
+        <button id="resetDefaultsBtn" type="button" class="px-3 py-1.5 rounded-lg win-elevated text-rose-300 hover:text-rose-200 transition cursor-pointer">
           Varsayılanlara Sıfırla
         </button>
       </div>
     </section>
   </div>
 
-  <!-- HATIRLATICI EKLE / DÜZENLE MODALI -->
-  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3">
+  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
     <div class="w-full max-w-sm rounded-2xl win-panel p-4 space-y-3 text-xs">
       <div class="flex items-center justify-between">
         <h2 id="itemModalTitle" class="text-sm font-semibold text-gray-100">Yeni Hatırlatıcı</h2>
@@ -538,18 +354,10 @@
 
       <form id="itemForm" class="space-y-2.5">
         <input type="hidden" id="editItemId" />
-
         <div>
           <label class="block text-gray-400 mb-1">Başlık</label>
-          <input
-            id="itemTitleInput"
-            type="text"
-            required
-            placeholder="Örn: Faturayı öde"
-            class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none"
-          />
+          <input id="itemTitleInput" type="text" required placeholder="Örn: Faturayı öde" class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none" />
         </div>
-
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-gray-400 mb-1">Başlık Grubu</label>
@@ -564,26 +372,14 @@
             </select>
           </div>
         </div>
-
         <div>
           <label class="block text-gray-400 mb-1">Saat (İsteğe Bağlı)</label>
-          <input
-            id="itemTimeInput"
-            type="time"
-            class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none"
-          />
+          <input id="itemTimeInput" type="time" class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none" />
         </div>
-
         <div>
           <label class="block text-gray-400 mb-1">Not</label>
-          <textarea
-            id="itemNoteInput"
-            rows="2"
-            placeholder="Kısa not ekleyebilirsin..."
-            class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none resize-none"
-          ></textarea>
+          <textarea id="itemNoteInput" rows="2" placeholder="Kısa not ekleyebilirsin..." class="w-full px-2.5 py-1.5 rounded-lg win-elevated text-gray-100 focus:outline-none resize-none"></textarea>
         </div>
-
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" id="cancelItemModalBtn" class="px-3 py-1.5 rounded-lg win-elevated text-gray-300 hover:text-white cursor-pointer">İptal</button>
           <button type="submit" class="px-3.5 py-1.5 rounded-lg text-white font-medium cursor-pointer" style="background-color: var(--accent);">Kaydet</button>
@@ -592,8 +388,7 @@
     </div>
   </div>
 
-  <!-- ONAY PENCERESİ MODALI -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3">
     <div class="w-full max-w-xs rounded-2xl win-panel p-4 space-y-3 text-xs">
       <div id="confirmTitle" class="text-sm font-semibold text-gray-100">Onay Gerekli</div>
       <div id="confirmMessage" class="text-gray-300 leading-relaxed"></div>
@@ -619,16 +414,6 @@
           note: 'Öncelikli işleri öne al.',
           done: false,
           createdAt: Date.now() - 3600000
-        },
-        {
-          id: 'item-2',
-          title: 'Kargo takip numarasını kontrol et',
-          category: 'Siparişler',
-          priority: 'medium',
-          time: '17:00',
-          note: '',
-          done: false,
-          createdAt: Date.now() - 1800000
         }
       ],
       settings: {
@@ -638,11 +423,7 @@
         compactMode: false,
         showNotes: true,
         dueAlerts: true,
-        position: 'center',
-        width: 440,
-        height: null,
-        customLeft: null,
-        customTop: null,
+        autoStart: true,
         showCompleted: false,
         priorityFilter: 'all',
         sortBy: 'priority'
@@ -653,11 +434,10 @@
     let pendingConfirmAction = null;
     const triggeredDueKeys = new Set();
 
-    // DOM Referansları
-    const panoContainer = document.getElementById('panoContainer');
     const notificationStack = document.getElementById('notificationStack');
-    const testNotifBtn = document.getElementById('testNotifBtn');
-    const panelDragHeader = document.getElementById('panelDragHeader');
+    const winMinBtn = document.getElementById('winMinBtn');
+    const winMaxBtn = document.getElementById('winMaxBtn');
+    const winCloseBtn = document.getElementById('winCloseBtn');
     const headerSummary = document.getElementById('headerSummary');
     const bannerBox = document.getElementById('bannerBox');
     const bannerText = document.getElementById('bannerText');
@@ -674,14 +454,13 @@
     const sortSelect = document.getElementById('sortSelect');
     const groupsContainer = document.getElementById('groupsContainer');
 
+    const autoStartToggle = document.getElementById('autoStartToggle');
     const opacityRange = document.getElementById('opacityRange');
     const opacityValueLabel = document.getElementById('opacityValueLabel');
     const themeModeSelect = document.getElementById('themeModeSelect');
     const compactModeToggle = document.getElementById('compactModeToggle');
     const showNotesToggle = document.getElementById('showNotesToggle');
     const dueAlertsToggle = document.getElementById('dueAlertsToggle');
-    const positionSelect = document.getElementById('positionSelect');
-    const sizePresetSelect = document.getElementById('sizePresetSelect');
     const newCategoryInput = document.getElementById('newCategoryInput');
     const addCategoryBtn = document.getElementById('addCategoryBtn');
     const categoryList = document.getElementById('categoryList');
@@ -709,9 +488,7 @@
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
         const parsed = JSON.parse(raw);
         return {
-          categories: Array.isArray(parsed.categories) && parsed.categories.length > 0
-            ? parsed.categories
-            : [...DEFAULT_STATE.categories],
+          categories: Array.isArray(parsed.categories) && parsed.categories.length > 0 ? parsed.categories : [...DEFAULT_STATE.categories],
           items: Array.isArray(parsed.items) ? parsed.items : [...DEFAULT_STATE.items],
           settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
         };
@@ -721,10 +498,21 @@
     }
 
     function saveState() {
+      const serialized = JSON.stringify(state);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {
-        showBanner('Değişiklikler yerel belleğe kaydedilemedi.');
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (_) {}
+      return serialized;
+    }
+
+    function flushAndCloseApp() {
+      const serialized = saveState();
+      if (window.panoWindow && typeof window.panoWindow.flushAndClose === 'function') {
+        window.panoWindow.flushAndClose(serialized);
+        return;
+      }
+      if (window.panoWindow && typeof window.panoWindow.control === 'function') {
+        window.panoWindow.control('close');
       }
     }
 
@@ -738,80 +526,22 @@
     }
 
     function applyVisualSettings() {
-      const { themeMode, opacity, accent, position, width, height, customLeft, customTop, showCompleted, priorityFilter: pFilter, sortBy, compactMode, showNotes } = state.settings;
-
-      // Masaüstü (.exe / Electron) ortamında Test butonunu gizle
-      const isDesktopExe = Boolean(window.process && window.process.versions && window.process.versions.electron)
-        || navigator.userAgent.toLowerCase().includes('electron');
-      if (testNotifBtn) {
-        testNotifBtn.classList.toggle('hidden', isDesktopExe);
-      }
-
-      const isLight = themeMode === 'light';
-      document.body.classList.toggle('theme-light', isLight);
-      if (themeModeSelect) themeModeSelect.value = isLight ? 'light' : 'dark';
-
+      const { themeMode, opacity, accent, showCompleted, priorityFilter: pFilter, sortBy, compactMode, showNotes, dueAlerts, autoStart } = state.settings;
+      document.body.classList.toggle('theme-light', themeMode === 'light');
+      themeModeSelect.value = themeMode === 'light' ? 'light' : 'dark';
       const clampedOpacity = Math.min(100, Math.max(35, Number(opacity) || 92));
       document.documentElement.style.setProperty('--panel-opacity', (clampedOpacity / 100).toFixed(2));
       document.documentElement.style.setProperty('--accent', accent || '#3b82f6');
-
-      if (opacityRange) opacityRange.value = String(clampedOpacity);
-      if (opacityValueLabel) opacityValueLabel.textContent = `%${clampedOpacity}`;
-      if (compactModeToggle) compactModeToggle.checked = Boolean(compactMode);
-      if (showNotesToggle) showNotesToggle.checked = Boolean(showNotes);
-      if (dueAlertsToggle) dueAlertsToggle.checked = state.settings.dueAlerts !== false;
-      if (positionSelect) positionSelect.value = position || 'center';
-      if (toggleCompletedBtn) {
-        toggleCompletedBtn.classList.toggle('ring-1', Boolean(showCompleted));
-        toggleCompletedBtn.classList.toggle('ring-blue-400', Boolean(showCompleted));
-      }
-      if (priorityFilter) priorityFilter.value = pFilter || 'all';
-      if (sortSelect) sortSelect.value = sortBy || 'priority';
-
-      const maxAllowed = Math.max(300, window.innerWidth - 16);
-      const nextWidth = Math.min(maxAllowed, Math.max(300, Number(width) || 440));
-      panoContainer.style.maxWidth = `${nextWidth}px`;
-      panoContainer.style.width = '100%';
-
-      if (Number(height) >= 240) {
-        const maxH = Math.max(240, window.innerHeight - 16);
-        panoContainer.style.height = `${Math.min(maxH, Number(height))}px`;
-        boardView.style.maxHeight = 'none';
-        settingsView.style.maxHeight = 'none';
-      } else {
-        panoContainer.style.height = '';
-        boardView.style.maxHeight = '68vh';
-        settingsView.style.maxHeight = '68vh';
-      }
-
-      if (typeof customLeft === 'number' && typeof customTop === 'number' && !Number.isNaN(customLeft) && !Number.isNaN(customTop)) {
-        panoContainer.classList.remove('pos-center', 'pos-top-left', 'pos-top-right', 'pos-bottom-left', 'pos-bottom-right');
-        const currentW = panoContainer.offsetWidth || nextWidth;
-        const currentH = panoContainer.offsetHeight || 420;
-        const maxLeft = Math.max(8, window.innerWidth - currentW - 8);
-        const maxTop = Math.max(8, window.innerHeight - currentH - 8);
-        panoContainer.style.position = 'fixed';
-        panoContainer.style.left = `${Math.min(maxLeft, Math.max(8, customLeft))}px`;
-        panoContainer.style.top = `${Math.min(maxTop, Math.max(8, customTop))}px`;
-        panoContainer.style.right = 'auto';
-        panoContainer.style.bottom = 'auto';
-        panoContainer.style.margin = '0';
-        panoContainer.style.zIndex = '40';
-      } else {
-        panoContainer.style.position = '';
-        panoContainer.style.left = '';
-        panoContainer.style.top = '';
-        panoContainer.style.right = '';
-        panoContainer.style.bottom = '';
-        panoContainer.style.margin = '';
-        panoContainer.classList.remove('pos-center', 'pos-top-left', 'pos-top-right', 'pos-bottom-left', 'pos-bottom-right');
-        panoContainer.classList.add(`pos-${position || 'center'}`);
-      }
-
-      if (sizePresetSelect) {
-        const matched = ['360', '440', '560'].find((v) => Math.abs(Number(v) - nextWidth) < 12);
-        if (matched) sizePresetSelect.value = matched;
-      }
+      opacityRange.value = String(clampedOpacity);
+      opacityValueLabel.textContent = `%${clampedOpacity}`;
+      compactModeToggle.checked = Boolean(compactMode);
+      showNotesToggle.checked = Boolean(showNotes);
+      dueAlertsToggle.checked = dueAlerts !== false;
+      autoStartToggle.checked = autoStart !== false;
+      toggleCompletedBtn.classList.toggle('ring-1', Boolean(showCompleted));
+      toggleCompletedBtn.classList.toggle('ring-blue-400', Boolean(showCompleted));
+      priorityFilter.value = pFilter || 'all';
+      sortSelect.value = sortBy || 'priority';
 
       document.querySelectorAll('#accentSwatches button').forEach((btn) => {
         const isSelected = btn.dataset.accent === state.settings.accent;
@@ -821,25 +551,17 @@
     }
 
     function getPriorityRank(priority) {
-      if (priority === 'high') return 0;
-      if (priority === 'medium') return 1;
-      return 2;
+      return priority === 'high' ? 0 : priority === 'medium' ? 1 : 2;
     }
 
     function getPriorityBadge(priority) {
-      if (priority === 'high') {
-        return '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30">Yüksek</span>';
-      }
-      if (priority === 'medium') {
-        return '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">Orta</span>';
-      }
+      if (priority === 'high') return '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30">Yüksek</span>';
+      if (priority === 'medium') return '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">Orta</span>';
       return '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Düşük</span>';
     }
 
     function getPriorityCardClass(priority) {
-      if (priority === 'high') return 'priority-card-high';
-      if (priority === 'medium') return 'priority-card-medium';
-      return 'priority-card-low';
+      return priority === 'high' ? 'priority-card-high' : priority === 'medium' ? 'priority-card-medium' : 'priority-card-low';
     }
 
     function escapeHtml(text) {
@@ -866,141 +588,67 @@
 
       filtered.sort((a, b) => {
         if (a.done !== b.done) return a.done ? 1 : -1;
-        if (state.settings.sortBy === 'time') {
-          if (!a.time && !b.time) return 0;
-          if (!a.time) return 1;
-          if (!b.time) return -1;
-          return a.time.localeCompare(b.time);
-        }
-        if (state.settings.sortBy === 'newest') {
-          return (b.createdAt || 0) - (a.createdAt || 0);
-        }
+        if (state.settings.sortBy === 'time') return (a.time || '99:99').localeCompare(b.time || '99:99');
+        if (state.settings.sortBy === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
         return getPriorityRank(a.priority) - getPriorityRank(b.priority);
       });
 
       groupsContainer.innerHTML = '';
-
       state.categories.forEach((cat) => {
         const catItems = filtered.filter((it) => it.category === cat);
         const groupEl = document.createElement('div');
         groupEl.className = 'rounded-xl win-surface overflow-hidden';
-
-        const groupPad = state.settings.compactMode ? 'p-1.5 space-y-1' : 'p-2 space-y-1.5';
-        const headerPad = state.settings.compactMode ? 'px-2.5 py-1.5' : 'px-3 py-2';
-
         groupEl.innerHTML = `
-          <div class="${headerPad} bg-white/[0.03] border-b border-white/10 flex items-center justify-between">
+          <div class="px-3 py-2 bg-white/[0.03] border-b border-white/10 flex items-center justify-between">
             <span class="text-xs font-semibold text-gray-200 truncate">${escapeHtml(cat)}</span>
             <span class="text-[11px] text-gray-400 ml-2">${catItems.length}</span>
           </div>
-          <div class="${groupPad}" data-group-body></div>
+          <div class="p-2 space-y-1.5" data-group-body></div>
         `;
-
         const bodyEl = groupEl.querySelector('[data-group-body]');
-
         if (catItems.length === 0) {
-          bodyEl.innerHTML = `<div class="text-[11px] text-gray-500 py-1.5 px-1">Bu başlıkta gösterilecek kayıt yok.</div>`;
+          bodyEl.innerHTML = `<div class="text-[11px] text-gray-500 py-1.5 px-1">Bu başlıkta kayıt yok.</div>`;
         } else {
           catItems.forEach((item) => {
             const cardEl = document.createElement('div');
-            const cardPad = state.settings.compactMode ? 'p-1.5' : 'p-2';
-            const priorityClass = getPriorityCardClass(item.priority);
-            cardEl.className = `${cardPad} rounded-lg win-elevated ${priorityClass} flex items-start justify-between gap-2 transition ${item.done ? 'opacity-60' : ''}`;
-
-            const showNoteLine = state.settings.showNotes && !state.settings.compactMode && item.note;
-
+            cardEl.className = `p-2 rounded-lg win-elevated ${getPriorityCardClass(item.priority)} flex items-start justify-between gap-2 ${item.done ? 'opacity-60' : ''}`;
             cardEl.innerHTML = `
               <div class="flex items-start gap-2 min-w-0 flex-1">
-                <input
-                  type="checkbox"
-                  ${item.done ? 'checked' : ''}
-                  data-action="toggle-done"
-                  data-id="${escapeHtml(item.id)}"
-                  class="mt-0.5 accent-blue-500 cursor-pointer shrink-0"
-                />
+                <input type="checkbox" ${item.done ? 'checked' : ''} data-action="toggle-done" data-id="${escapeHtml(item.id)}" class="mt-0.5 accent-blue-500 cursor-pointer shrink-0" />
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-100'} break-words">
-                    ${escapeHtml(item.title)}
-                  </div>
+                  <div class="text-xs font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-100'} break-words">${escapeHtml(item.title)}</div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
                     ${getPriorityBadge(item.priority)}
                     ${item.time ? `<span class="text-[10px] text-gray-400">⏰ ${escapeHtml(item.time)}</span>` : ''}
                   </div>
-                  ${showNoteLine ? `<div class="text-[11px] text-gray-400 mt-1 break-words">${escapeHtml(item.note)}</div>` : ''}
+                  ${state.settings.showNotes && !state.settings.compactMode && item.note ? `<div class="text-[11px] text-gray-400 mt-1 break-words">${escapeHtml(item.note)}</div>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  data-action="edit-item"
-                  data-id="${escapeHtml(item.id)}"
-                  class="px-1.5 py-0.5 rounded text-[11px] text-gray-300 hover:text-white hover:bg-white/10 cursor-pointer"
-                  title="Düzenle"
-                >
-                  ✎
-                </button>
-                <button
-                  type="button"
-                  data-action="delete-item"
-                  data-id="${escapeHtml(item.id)}"
-                  class="px-1.5 py-0.5 rounded text-[11px] text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 cursor-pointer"
-                  title="Sil"
-                >
-                  ✕
-                </button>
+                <button type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-[11px] text-gray-300 hover:text-white cursor-pointer">✎</button>
+                <button type="button" data-action="delete-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-[11px] text-rose-300 hover:text-rose-200 cursor-pointer">✕</button>
               </div>
             `;
-
             bodyEl.appendChild(cardEl);
           });
         }
-
         groupsContainer.appendChild(groupEl);
       });
     }
 
     function renderCategorySettings() {
       categoryList.innerHTML = '';
-
       state.categories.forEach((cat, idx) => {
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2 p-2 rounded-lg win-elevated';
-
         row.innerHTML = `
           <span class="text-xs font-medium text-gray-200 truncate">${idx + 1}. ${escapeHtml(cat)}</span>
           <div class="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              data-cat-action="up"
-              data-index="${idx}"
-              ${idx === 0 ? 'disabled' : ''}
-              class="px-1.5 py-0.5 rounded bg-white/5 text-gray-300 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-              title="Yukarı taşı"
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              data-cat-action="down"
-              data-index="${idx}"
-              ${idx === state.categories.length - 1 ? 'disabled' : ''}
-              class="px-1.5 py-0.5 rounded bg-white/5 text-gray-300 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-              title="Aşağı taşı"
-            >
-              ↓
-            </button>
-            <button
-              type="button"
-              data-cat-action="delete"
-              data-index="${idx}"
-              class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 cursor-pointer"
-              title="Başlığı sil"
-            >
-              Sil
-            </button>
+            <button type="button" data-cat-action="up" data-index="${idx}" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white/5 text-gray-300 disabled:opacity-30 cursor-pointer">↑</button>
+            <button type="button" data-cat-action="down" data-index="${idx}" ${idx === state.categories.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white/5 text-gray-300 disabled:opacity-30 cursor-pointer">↓</button>
+            <button type="button" data-cat-action="delete" data-index="${idx}" class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 cursor-pointer">Sil</button>
           </div>
         `;
-
         categoryList.appendChild(row);
       });
     }
@@ -1017,144 +665,68 @@
       pendingConfirmAction = null;
     }
 
-    function showScreenNotification({ item = null, title = '', subtitle = '', note = '', time = '', priority = 'medium', vibrate = false }) {
+    function showScreenNotification(item) {
       const card = document.createElement('div');
-      const priorityClass = getPriorityCardClass(priority);
-      const shakeClass = vibrate ? 'notif-shake-alert' : '';
-      card.className = `pointer-events-auto w-full max-w-[360px] rounded-2xl win-panel ${priorityClass} p-3.5 text-xs shadow-2xl notif-toast-enter ${shakeClass} space-y-2`;
-      const displayTitle = item ? item.title : (title || 'Hatırlatıcı Uyarısı');
-      const displayCategory = item ? item.category : (subtitle || 'Genel');
-      const displayTime = item ? item.time : time;
-      const displayNote = item ? item.note : note;
-
+      card.className = `pointer-events-auto w-full max-w-[360px] rounded-2xl win-panel ${getPriorityCardClass(item.priority)} p-3.5 text-xs shadow-2xl space-y-2`;
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-sm shrink-0">🔔</span>
-            <span class="text-[11px] font-semibold uppercase tracking-wide text-gray-300 truncate">${escapeHtml(displayCategory)}</span>
+            <span>🔔</span>
+            <span class="text-[11px] font-semibold uppercase text-gray-300 truncate">${escapeHtml(item.category)}</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            ${getPriorityBadge(priority)}
-            <button type="button" data-toast-action="dismiss" class="text-gray-400 hover:text-white px-1 rounded cursor-pointer" title="Kapat">✕</button>
+            ${getPriorityBadge(item.priority)}
+            <button type="button" data-toast-action="dismiss" class="text-gray-400 hover:text-white px-1 rounded cursor-pointer">✕</button>
           </div>
         </div>
-
-        <div class="space-y-1">
-          <div class="text-xs font-semibold text-gray-100 break-words">${escapeHtml(displayTitle)}</div>
-          ${displayTime ? `<div class="text-[11px] text-gray-300">⏰ Saat: ${escapeHtml(displayTime)}</div>` : ''}
-          ${displayNote ? `<div class="text-[11px] text-gray-300/90 break-words bg-black/20 rounded-lg p-1.5">${escapeHtml(displayNote)}</div>` : ''}
-        </div>
-
+        <div class="text-xs font-semibold text-gray-100 break-words">${escapeHtml(item.title)}</div>
+        ${item.time ? `<div class="text-[11px] text-gray-300">⏰ Saat: ${escapeHtml(item.time)}</div>` : ''}
+        ${item.note ? `<div class="text-[11px] text-gray-300 bg-black/20 rounded-lg p-1.5 break-words">${escapeHtml(item.note)}</div>` : ''}
         <div class="flex items-center justify-end gap-1.5 pt-0.5">
-          ${item ? `
-            <button type="button" data-toast-action="snooze" class="px-2.5 py-1 rounded-lg win-elevated text-[11px] text-gray-200 hover:text-white cursor-pointer">
-              +10 dk Ertele
-            </button>
-            <button type="button" data-toast-action="complete" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-white cursor-pointer" style="background-color: var(--accent);">
-              Tamamlandı
-            </button>
-          ` : `
-            <button type="button" data-toast-action="dismiss" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-white cursor-pointer" style="background-color: var(--accent);">
-              Tamam
-            </button>
-          `}
+          <button type="button" data-toast-action="snooze" class="px-2.5 py-1 rounded-lg win-elevated text-[11px] text-gray-200 cursor-pointer">+10 dk Ertele</button>
+          <button type="button" data-toast-action="complete" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-white cursor-pointer" style="background-color: var(--accent);">Tamamlandı</button>
         </div>
       `;
-
-      const removeToast = () => {
-        if (card.parentNode) card.parentNode.removeChild(card);
-      };
-
+      const removeToast = () => card.remove();
       card.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-toast-action]');
         if (!btn) return;
         const action = btn.dataset.toastAction;
-
-        if (action === 'dismiss') {
+        if (action === 'dismiss') removeToast();
+        if (action === 'complete') {
+          item.done = true;
+          saveState();
+          renderBoard();
           removeToast();
-        } else if (action === 'complete' && item) {
-          const target = state.items.find((i) => i.id === item.id);
-          if (target) {
-            target.done = true;
-            saveState();
-            renderBoard();
-          }
-          removeToast();
-        } else if (action === 'snooze' && item) {
-          const target = state.items.find((i) => i.id === item.id);
-          if (target) {
-            const now = new Date();
-            const baseMins = target.time && /^\d{2}:\d{2}$/.test(target.time)
-              ? Number(target.time.slice(0, 2)) * 60 + Number(target.time.slice(3, 5))
-              : now.getHours() * 60 + now.getMinutes();
-            const nextMins = (baseMins + 10) % (24 * 60);
-            const hh = String(Math.floor(nextMins / 60)).padStart(2, '0');
-            const mm = String(nextMins % 60).padStart(2, '0');
-            target.time = `${hh}:${mm}`;
-            triggeredDueKeys.delete(`${target.id}-${target.time}`);
-            saveState();
-            renderBoard();
-            showBanner(`"${target.title}" hatırlatıcısı ${target.time} saatine ertelendi.`);
-          }
+        }
+        if (action === 'snooze') {
+          const now = new Date();
+          const baseMins = item.time && /^\d{2}:\d{2}$/.test(item.time)
+            ? Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3, 5))
+            : now.getHours() * 60 + now.getMinutes();
+          const nextMins = (baseMins + 10) % (24 * 60);
+          item.time = `${String(Math.floor(nextMins / 60)).padStart(2, '0')}:${String(nextMins % 60).padStart(2, '0')}`;
+          triggeredDueKeys.delete(`${item.id}-${item.time}`);
+          saveState();
+          renderBoard();
           removeToast();
         }
       });
-
       notificationStack.appendChild(card);
-
-      while (notificationStack.children.length > 3) {
-        notificationStack.removeChild(notificationStack.firstChild);
-      }
-
       setTimeout(removeToast, 12000);
     }
 
     function checkDueReminders() {
       if (state.settings.dueAlerts === false) return;
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const currentHHMM = `${hh}:${mm}`;
-      const todayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-
+      const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       state.items.forEach((item) => {
         if (item.done || !item.time || item.time !== currentHHMM) return;
-        const triggerKey = `${todayKey}-${item.id}-${item.time}`;
-        if (triggeredDueKeys.has(triggerKey)) return;
-        triggeredDueKeys.add(triggerKey);
-        showScreenNotification({ item, priority: item.priority || 'medium', vibrate: true });
+        const key = `${item.id}-${item.time}`;
+        if (triggeredDueKeys.has(key)) return;
+        triggeredDueKeys.add(key);
+        showScreenNotification(item);
       });
-    }
-
-    function handleCategoryDelete(index) {
-      const targetCategory = state.categories[index];
-      if (!targetCategory) return;
-
-      if (state.categories.length <= 1) {
-        showBanner('En az bir başlık grubu panoda kalmalıdır.');
-        return;
-      }
-
-      const hasAnyRecord = state.items.some(
-        (it) => it.category === targetCategory && ((it.title && it.title.trim()) || (it.note && it.note.trim()))
-      );
-
-      if (hasAnyRecord) {
-        showBanner(`"${targetCategory}" başlığında kayıt veya not bulunduğu için silinemedi. Önce içindeki kayıtları taşı veya sil.`);
-        return;
-      }
-
-      openConfirmModal(
-        'Başlığı Sil',
-        `"${targetCategory}" başlığı boş görünüyor. Silinsin mi?`,
-        () => {
-          state.categories.splice(index, 1);
-          saveState();
-          renderCategorySettings();
-          renderBoard();
-          showBanner(`"${targetCategory}" başlığı silindi.`);
-        }
-      );
     }
 
     function populateCategorySelect(selectedCat) {
@@ -1169,23 +741,13 @@
     }
 
     function openItemModal(item = null) {
-      if (item) {
-        itemModalTitle.textContent = 'Hatırlatıcıyı Düzenle';
-        editItemId.value = item.id;
-        itemTitleInput.value = item.title || '';
-        populateCategorySelect(item.category || state.categories[0]);
-        itemPrioritySelect.value = item.priority || 'medium';
-        itemTimeInput.value = item.time || '';
-        itemNoteInput.value = item.note || '';
-      } else {
-        itemModalTitle.textContent = 'Yeni Hatırlatıcı';
-        editItemId.value = '';
-        itemTitleInput.value = '';
-        populateCategorySelect(state.categories[0]);
-        itemPrioritySelect.value = 'medium';
-        itemTimeInput.value = '';
-        itemNoteInput.value = '';
-      }
+      itemModalTitle.textContent = item ? 'Hatırlatıcıyı Düzenle' : 'Yeni Hatırlatıcı';
+      editItemId.value = item ? item.id : '';
+      itemTitleInput.value = item ? item.title : '';
+      populateCategorySelect(item ? item.category : state.categories[0]);
+      itemPrioritySelect.value = item ? item.priority : 'medium';
+      itemTimeInput.value = item ? item.time : '';
+      itemNoteInput.value = item ? item.note : '';
       itemModal.classList.remove('hidden');
       itemTitleInput.focus();
     }
@@ -1198,135 +760,24 @@
       const isBoard = tab === 'board';
       boardView.classList.toggle('hidden', !isBoard);
       settingsView.classList.toggle('hidden', isBoard);
-
-      if (isBoard) {
-        tabBoardBtn.style.backgroundColor = 'var(--accent)';
-        tabBoardBtn.classList.remove('text-gray-400');
-        tabBoardBtn.classList.add('text-white');
-
-        tabSettingsBtn.style.backgroundColor = 'transparent';
-        tabSettingsBtn.classList.remove('text-white');
-        tabSettingsBtn.classList.add('text-gray-400');
-      } else {
-        tabSettingsBtn.style.backgroundColor = 'var(--accent)';
-        tabSettingsBtn.classList.remove('text-gray-400');
-        tabSettingsBtn.classList.add('text-white');
-
-        tabBoardBtn.style.backgroundColor = 'transparent';
-        tabBoardBtn.classList.remove('text-white');
-        tabBoardBtn.classList.add('text-gray-400');
-        renderCategorySettings();
-      }
+      tabBoardBtn.style.backgroundColor = isBoard ? 'var(--accent)' : 'transparent';
+      tabBoardBtn.className = isBoard ? 'py-1.5 px-2.5 rounded-lg text-white transition cursor-pointer' : 'py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 transition cursor-pointer';
+      tabSettingsBtn.style.backgroundColor = !isBoard ? 'var(--accent)' : 'transparent';
+      tabSettingsBtn.className = !isBoard ? 'py-1.5 px-2.5 rounded-lg text-white transition cursor-pointer' : 'py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 transition cursor-pointer';
+      if (!isBoard) renderCategorySettings();
     }
 
-    function setupResizeAndDrag() {
-      let mode = null;
-      let startX = 0;
-      let startY = 0;
-      let startWidth = 440;
-      let startHeight = 0;
-      let startLeft = 0;
-      let startTop = 0;
-
-      function beginPointer(e, nextMode) {
-        if (nextMode === 'drag-move' && e.target.closest('button')) return;
-        mode = nextMode;
-        startX = e.clientX;
-        startY = e.clientY;
-
-        const rect = panoContainer.getBoundingClientRect();
-        startWidth = rect.width;
-        startHeight = rect.height;
-        startLeft = rect.left;
-        startTop = rect.top;
-
-        if (nextMode === 'drag-move') {
-          panoContainer.classList.remove('pos-center', 'pos-top-left', 'pos-top-right', 'pos-bottom-left', 'pos-bottom-right');
-          panoContainer.style.position = 'fixed';
-          panoContainer.style.left = `${Math.max(8, startLeft)}px`;
-          panoContainer.style.top = `${Math.max(8, startTop)}px`;
-          panoContainer.style.right = 'auto';
-          panoContainer.style.bottom = 'auto';
-          panoContainer.style.margin = '0';
-          panoContainer.style.zIndex = '40';
-        }
-
-        if (nextMode.startsWith('resize')) {
-          boardView.style.maxHeight = 'none';
-          settingsView.style.maxHeight = 'none';
-          panoContainer.style.height = `${startHeight}px`;
-        }
-
-        e.preventDefault();
-      }
-
-      document.getElementById('resizeRight').addEventListener('mousedown', (e) => beginPointer(e, 'resize-right'));
-      document.getElementById('resizeLeft').addEventListener('mousedown', (e) => beginPointer(e, 'resize-left'));
-      document.getElementById('resizeBottom').addEventListener('mousedown', (e) => beginPointer(e, 'resize-bottom'));
-      document.getElementById('resizeCorner').addEventListener('mousedown', (e) => beginPointer(e, 'resize-corner'));
-      panelDragHeader.addEventListener('mousedown', (e) => beginPointer(e, 'drag-move'));
-
-      window.addEventListener('mousemove', (e) => {
-        if (!mode) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-
-        if (mode === 'drag-move') {
-          const maxLeft = Math.max(8, window.innerWidth - panoContainer.offsetWidth - 8);
-          const maxTop = Math.max(8, window.innerHeight - panoContainer.offsetHeight - 8);
-          const nextLeft = Math.min(maxLeft, Math.max(8, startLeft + dx));
-          const nextTop = Math.min(maxTop, Math.max(8, startTop + dy));
-          panoContainer.style.left = `${nextLeft}px`;
-          panoContainer.style.top = `${nextTop}px`;
-          state.settings.customLeft = Math.round(nextLeft);
-          state.settings.customTop = Math.round(nextTop);
-          return;
-        }
-
-        if (mode === 'resize-right' || mode === 'resize-corner') {
-          const nextW = Math.min(window.innerWidth - 16, Math.max(300, startWidth + dx));
-          panoContainer.style.maxWidth = `${nextW}px`;
-          state.settings.width = Math.round(nextW);
-        }
-
-        if (mode === 'resize-left') {
-          const nextW = Math.min(window.innerWidth - 16, Math.max(300, startWidth - dx));
-          panoContainer.style.maxWidth = `${nextW}px`;
-          state.settings.width = Math.round(nextW);
-        }
-
-        if (mode === 'resize-bottom' || mode === 'resize-corner') {
-          const nextH = Math.min(window.innerHeight - 16, Math.max(240, startHeight + dy));
-          panoContainer.style.height = `${nextH}px`;
-          state.settings.height = Math.round(nextH);
-        }
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (!mode) return;
-        mode = null;
-        saveState();
-      });
-    }
+    winMinBtn.addEventListener('click', () => {
+      saveState();
+      if (window.panoWindow) window.panoWindow.control('minimize');
+    });
+    winMaxBtn.addEventListener('click', () => {
+      saveState();
+      if (window.panoWindow) window.panoWindow.control('toggle-maximize');
+    });
+    winCloseBtn.addEventListener('click', () => flushAndCloseApp());
 
     closeBannerBtn.addEventListener('click', hideBanner);
-    testNotifBtn.addEventListener('click', () => {
-      const sampleItem = state.items.find((i) => !i.done) || {
-        title: 'Örnek Hatırlatıcı Bildirimi',
-        category: state.categories[0] || 'Genel',
-        priority: 'high',
-        time: '14:30',
-        note: 'Ekran bildirim paneli bu şekilde görünür; istersen erteleyebilir veya tamamlayabilirsin.'
-      };
-      showScreenNotification({
-        item: sampleItem.id ? sampleItem : null,
-        title: sampleItem.title,
-        subtitle: sampleItem.category,
-        time: sampleItem.time,
-        note: sampleItem.note,
-        priority: sampleItem.priority || 'high'
-      });
-    });
     tabBoardBtn.addEventListener('click', () => switchTab('board'));
     tabSettingsBtn.addEventListener('click', () => switchTab('settings'));
 
@@ -1338,8 +789,6 @@
       e.preventDefault();
       const title = itemTitleInput.value.trim();
       if (!title) return;
-
-      const id = editItemId.value;
       const payload = {
         title,
         category: itemCategorySelect.value || state.categories[0],
@@ -1347,21 +796,12 @@
         time: itemTimeInput.value || '',
         note: itemNoteInput.value.trim()
       };
-
-      if (id) {
-        const idx = state.items.findIndex((i) => i.id === id);
-        if (idx !== -1) {
-          state.items[idx] = { ...state.items[idx], ...payload };
-        }
+      if (editItemId.value) {
+        const idx = state.items.findIndex((i) => i.id === editItemId.value);
+        if (idx !== -1) state.items[idx] = { ...state.items[idx], ...payload };
       } else {
-        state.items.unshift({
-          id: `item-${Date.now()}`,
-          ...payload,
-          done: false,
-          createdAt: Date.now()
-        });
+        state.items.unshift({ id: `item-${Date.now()}`, ...payload, done: false, createdAt: Date.now() });
       }
-
       saveState();
       closeItemModal();
       renderBoard();
@@ -1370,49 +810,47 @@
     groupsContainer.addEventListener('click', (e) => {
       const actionEl = e.target.closest('[data-action]');
       if (!actionEl) return;
-      const id = actionEl.dataset.id;
-      const action = actionEl.dataset.action;
-      const item = state.items.find((i) => i.id === id);
+      const item = state.items.find((i) => i.id === actionEl.dataset.id);
       if (!item) return;
-
-      if (action === 'toggle-done') {
+      if (actionEl.dataset.action === 'toggle-done') {
         item.done = actionEl.checked;
         saveState();
         renderBoard();
-      } else if (action === 'edit-item') {
+      } else if (actionEl.dataset.action === 'edit-item') {
         openItemModal(item);
-      } else if (action === 'delete-item') {
-        openConfirmModal(
-          'Hatırlatıcıyı Sil',
-          `"${item.title}" kaydı silinsin mi?`,
-          () => {
-            state.items = state.items.filter((i) => i.id !== id);
-            saveState();
-            renderBoard();
-          }
-        );
+      } else if (actionEl.dataset.action === 'delete-item') {
+        openConfirmModal('Hatırlatıcıyı Sil', `"${item.title}" kaydı silinsin mi?`, () => {
+          state.items = state.items.filter((i) => i.id !== item.id);
+          saveState();
+          renderBoard();
+        });
       }
     });
 
     searchInput.addEventListener('input', renderBoard);
-
     toggleCompletedBtn.addEventListener('click', () => {
       state.settings.showCompleted = !state.settings.showCompleted;
       saveState();
       applyVisualSettings();
       renderBoard();
     });
-
     priorityFilter.addEventListener('change', () => {
       state.settings.priorityFilter = priorityFilter.value;
       saveState();
       renderBoard();
     });
-
     sortSelect.addEventListener('change', () => {
       state.settings.sortBy = sortSelect.value;
       saveState();
       renderBoard();
+    });
+
+    autoStartToggle.addEventListener('change', () => {
+      state.settings.autoStart = autoStartToggle.checked;
+      saveState();
+      if (window.panoWindow && typeof window.panoWindow.setAutoStart === 'function') {
+        window.panoWindow.setAutoStart(state.settings.autoStart);
+      }
     });
 
     opacityRange.addEventListener('input', () => {
@@ -1420,7 +858,6 @@
       opacityValueLabel.textContent = `%${state.settings.opacity}`;
       document.documentElement.style.setProperty('--panel-opacity', (state.settings.opacity / 100).toFixed(2));
     });
-
     opacityRange.addEventListener('change', () => {
       state.settings.opacity = Number(opacityRange.value);
       saveState();
@@ -1447,40 +884,14 @@
       saveState();
       renderBoard();
     });
-
     showNotesToggle.addEventListener('change', () => {
       state.settings.showNotes = showNotesToggle.checked;
       saveState();
       renderBoard();
     });
-
     dueAlertsToggle.addEventListener('change', () => {
       state.settings.dueAlerts = dueAlertsToggle.checked;
       saveState();
-    });
-
-    positionSelect.addEventListener('change', () => {
-      state.settings.position = positionSelect.value;
-      state.settings.customLeft = null;
-      state.settings.customTop = null;
-      panoContainer.style.position = '';
-      panoContainer.style.left = '';
-      panoContainer.style.top = '';
-      panoContainer.style.right = '';
-      panoContainer.style.bottom = '';
-      panoContainer.style.margin = '';
-      saveState();
-      applyVisualSettings();
-    });
-
-    sizePresetSelect.addEventListener('change', () => {
-      state.settings.width = Number(sizePresetSelect.value);
-      state.settings.height = null;
-      panoContainer.style.height = '';
-      boardView.style.maxHeight = '68vh';
-      settingsView.style.maxHeight = '68vh';
-      saveState();
-      applyVisualSettings();
     });
 
     addCategoryBtn.addEventListener('click', () => {
@@ -1502,7 +913,6 @@
       if (!btn) return;
       const idx = Number(btn.dataset.index);
       const action = btn.dataset.catAction;
-
       if (action === 'up' && idx > 0) {
         [state.categories[idx - 1], state.categories[idx]] = [state.categories[idx], state.categories[idx - 1]];
         saveState();
@@ -1514,7 +924,16 @@
         renderCategorySettings();
         renderBoard();
       } else if (action === 'delete') {
-        handleCategoryDelete(idx);
+        if (state.categories.length <= 1) return showBanner('En az bir başlık grubu kalmalıdır.');
+        const cat = state.categories[idx];
+        const hasRecord = state.items.some((i) => i.category === cat && ((i.title && i.title.trim()) || (i.note && i.note.trim())));
+        if (hasRecord) return showBanner(`"${cat}" başlığında kayıt olduğu için silinemedi.`);
+        openConfirmModal('Başlığı Sil', `"${cat}" başlığı silinsin mi?`, () => {
+          state.categories.splice(idx, 1);
+          saveState();
+          renderCategorySettings();
+          renderBoard();
+        });
       }
     });
 
@@ -1526,32 +945,28 @@
     });
 
     resetDefaultsBtn.addEventListener('click', () => {
-      openConfirmModal(
-        'Varsayılanlara Sıfırla',
-        'Tüm ayarlar, konum ve varsayılan hatırlatıcılar sıfırlansın mı?',
-        () => {
-          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-          panoContainer.style.position = '';
-          panoContainer.style.left = '';
-          panoContainer.style.top = '';
-          panoContainer.style.right = '';
-          panoContainer.style.bottom = '';
-          panoContainer.style.margin = '';
-          panoContainer.style.height = '';
-          saveState();
-          applyVisualSettings();
-          renderCategorySettings();
-          renderBoard();
-          showBanner('Varsayılan ayarlar geri yüklendi.');
-        }
-      );
+      openConfirmModal('Varsayılanlara Sıfırla', 'Tüm ayarlar ve kayıtlar sıfırlansın mı?', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState();
+        applyVisualSettings();
+        renderCategorySettings();
+        renderBoard();
+      });
     });
 
-    window.addEventListener('resize', applyVisualSettings);
+    window.addEventListener('beforeunload', () => saveState());
+    if (window.panoWindow && typeof window.panoWindow.onFlushBeforeClose === 'function') {
+      window.panoWindow.onFlushBeforeClose(() => flushAndCloseApp());
+    }
+    if (window.panoWindow && typeof window.panoWindow.getAutoStart === 'function') {
+      window.panoWindow.getAutoStart().then((enabled) => {
+        state.settings.autoStart = Boolean(enabled);
+        autoStartToggle.checked = Boolean(enabled);
+      }).catch(() => {});
+    }
 
     applyVisualSettings();
     renderBoard();
-    setupResizeAndDrag();
     checkDueReminders();
     setInterval(checkDueReminders, 15000);
   </script>
