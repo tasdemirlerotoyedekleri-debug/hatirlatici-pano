@@ -314,6 +314,7 @@ function createWindow() {
   const iconPath = path.join(__dirname, 'icon.ico');
   const savedBounds = readWindowBounds();
 
+  // Ana pencerenin dış köşelerinin şeffaf kalması ve kendi yuvarlatılmış pano kartını göstermesi için ayarlar
   mainWindow = new BrowserWindow({
     x: savedBounds ? savedBounds.x : undefined,
     y: savedBounds ? savedBounds.y : undefined,
@@ -402,11 +403,16 @@ function buildAlertHtml(payload) {
     * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: #101318; color: #f3f4f6;
-      border: 2px solid ${accent}; border-radius: 16px;
+      background: transparent; color: #f3f4f6;
       overflow: hidden; user-select: none;
+    }
+    .alert-card {
+      width: 100%; height: 100%;
+      background: #101318;
+      border: 2px solid ${accent}; border-radius: 20px;
       display: flex; flex-direction: column; justify-content: space-between;
       padding: 18px 20px;
+      overflow: hidden;
     }
     .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -446,27 +452,29 @@ function buildAlertHtml(payload) {
   </style>
 </head>
 <body>
-  <div>
-    <div class="top-bar">
-      <div class="brand">
-        <div class="bell">🔔</div>
-        <div>
-          <div class="cat">${safe(payload.category || 'Hatırlatıcı')}</div>
-          <div class="sub">Ekran Üstü Hatırlatıcı Uyarısı</div>
+  <div class="alert-card">
+    <div>
+      <div class="top-bar">
+        <div class="brand">
+          <div class="bell">🔔</div>
+          <div>
+            <div class="cat">${safe(payload.category || 'Hatırlatıcı')}</div>
+            <div class="sub">Ekran Üstü Hatırlatıcı Uyarısı</div>
+          </div>
         </div>
+        <div class="badge">${priorityLabel}</div>
       </div>
-      <div class="badge">${priorityLabel}</div>
+      <div class="content">
+        <div class="title">${safe(payload.title)}</div>
+        ${scheduleLine}
+        ${noteBlock}
+      </div>
     </div>
-    <div class="content">
-      <div class="title">${safe(payload.title)}</div>
-      ${scheduleLine}
-      ${noteBlock}
+    <div class="actions">
+      <button class="btn-secondary" id="snoozeBtn">+10 dk Ertele</button>
+      <button class="btn-secondary" id="dismissBtn">Kapat</button>
+      <button class="btn-primary" id="completeBtn">Tamamlandı</button>
     </div>
-  </div>
-  <div class="actions">
-    <button class="btn-secondary" id="snoozeBtn">+10 dk Ertele</button>
-    <button class="btn-secondary" id="dismissBtn">Kapat</button>
-    <button class="btn-primary" id="completeBtn">Tamamlandı</button>
   </div>
   <script>
     const { ipcRenderer } = require('electron');
@@ -496,13 +504,14 @@ function openOverlayAlertWindow(payload) {
     alertWindow = null;
   }
 
+  // Uyarı penceresinin köşelerinde dış kutu oluşmaması için şeffaf ve gölgesiz açılır
   alertWindow = new BrowserWindow({
     width: winW,
     height: winH,
     x,
     y,
     frame: false,
-    transparent: false,
+    transparent: true,
     hasShadow: false,
     resizable: false,
     minimizable: false,
@@ -511,7 +520,7 @@ function openOverlayAlertWindow(payload) {
     skipTaskbar: true,
     alwaysOnTop: true,
     focusable: false,
-    backgroundColor: '#101318',
+    backgroundColor: '#00000000',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       contextIsolation: false,
@@ -742,7 +751,9 @@ function createTray() {
   const icon = resolveTrayIcon();
   tray = new Tray(icon);
   tray.setToolTip('Hatırlatıcı Pano');
-  tray.setIgnoreDoubleClickEvents(true);
+  tray.setIgnoreDoubleClickEvents(false);
+  // Windows'ta sağ/sol tık olaylarının engellenmemesi için sabit contextMenu yerine manuel popUpContextMenu kullanılır
+  tray.setContextMenu(null);
 
   const contextMenu = Menu.fromTemplate([
     {
@@ -766,10 +777,16 @@ function createTray() {
     }
   ]);
 
-  tray.setContextMenu(contextMenu);
-
   tray.on('click', () => {
-    showMainWindow();
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      createWindow();
+      return;
+    }
+    if (mainWindow.isVisible() && !mainWindow.isMinimized()) {
+      hideMainWindowToBackground();
+    } else {
+      showMainWindow();
+    }
   });
 
   tray.on('right-click', () => {
