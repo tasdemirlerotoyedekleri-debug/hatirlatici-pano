@@ -1,71 +1,19 @@
-name: Build Windows EXE
-
-on:
-workflow_dispatch:
-
-jobs:
-build:
-runs-on: windows-latest
-steps:
-- uses: actions/checkout@v4
-
-  - uses: actions/setup-node@v4
+- name: Setup Node.js
+    uses: actions/setup-node@v4
     with:
       node-version: 20
 
-  - run: npm install
+  - name: Install dependencies
+    run: npm install
 
   - name: Generate icon.ico and installer.nsh
-    shell: pwsh
-    run: |
-      Add-Type -AssemblyName System.Drawing
-
-      \$bmp = New-Object System.Drawing.Bitmap(256, 256)
-      $g = [System.Drawing.Graphics]::FromImage($bmp)
-      $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias$g.Clear([System.Drawing.Color]::FromArgb(255, 18, 20, 23))
-
-      \$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 10)
-      $g.DrawRectangle($pen, 18, 18, 220, 220)
-
-      \$pin = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))
-      $g.FillRectangle($pin, 88, 46, 80, 24)
-
-      $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 244, 63, 94))), 70, 100, 18, 18)$g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 243, 244, 246))), 100, 102, 86, 14)
-
-      $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 245, 158, 11))), 70, 136, 18, 18)$g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 203, 213, 225))), 100, 138, 72, 14)
-
-      $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 16, 185, 129))), 70, 172, 18, 18)$g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 148, 163, 184))), 100, 174, 58, 14)
-
-      \$msPng = New-Object System.IO.MemoryStream
-      \$bmp.Save($msPng, [System.Drawing.Imaging.ImageFormat]::Png)$pngBytes = $msPng.ToArray()$msPng.Dispose()
-      $g.Dispose()$bmp.Dispose()
-
-      \$msIco = New-Object System.IO.MemoryStream
-      \$bw = New-Object System.IO.BinaryWriter($msIco)$bw.Write([UInt16]0)
-      $bw.Write([UInt16]1)$bw.Write([UInt16]1)
-      $bw.Write([Byte]0)$bw.Write([Byte]0)
-      $bw.Write([Byte]0)$bw.Write([Byte]0)
-      $bw.Write([UInt16]1)$bw.Write([UInt16]32)
-      $bw.Write([UInt32]$pngBytes.Length)
-      $bw.Write([UInt32]22)$bw.Write($pngBytes)$bw.Flush()
-      [System.IO.File]::WriteAllBytes("icon.ico", \$msIco.ToArray())
-      $bw.Dispose()$msIco.Dispose()
-
-      \$nshContent = @"
-      !macro customUnInstall
-        ExecWait '"\$INSTDIR\Hatirlatici Pano.exe" --cleanup-uninstall'
-        RMDir /r "\$APPDATA\hatirlatici-pano"
-        RMDir /r "\$APPDATA\Hatirlatici Pano"
-        RMDir /r "\$LOCALAPPDATA\hatirlatici-pano-updater"
-        DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hatirlatici Pano"
-      !macroend
-      "@
-      Set-Content -Path "installer.nsh" -Value \$nshContent -Encoding UTF8
+    run: node generate-assets.js
 
   - name: Build Windows EXE
     run: npm run build:exe
 
-  - uses: actions/upload-artifact@v4
+  - name: Upload EXE artifact
+    uses: actions/upload-artifact@v4
     with:
       name: Hatirlatici-Pano-EXE
       path: dist/*.exe
