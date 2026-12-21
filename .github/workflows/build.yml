@@ -43,14 +43,11 @@ $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias$g.Clear([
 
       \$nshLines = @(
         '!macro customUnInstall',
-        '  ExecWait ''"''\$INSTDIR\Hatirlatici Pano.exe''" --cleanup-uninstall''',
-        '  RMDir /r "\$APPDATA\hatirlatici-pano"',
-        '  RMDir /r "\$APPDATA\Hatirlatici Pano"',
-        '  RMDir /r "\$LOCALAPPDATA\hatirlatici-pano-updater"',
+        '  ExecWait ''"C:\Program Files\Hatirlatici Pano\Hatirlatici Pano.exe" --cleanup-uninstall''',
         '  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hatirlatici Pano"',
         '!macroend'
       )
-      Set-Content -Path "installer.nsh" -Value (\$nshLines -join "`r`n") -Encoding UTF8
+      Set-Content -Path "installer.nsh" -Value \$nshLines -Encoding UTF8
   - run: npm run build:exe
   - uses: actions/upload-artifact@v4
     with:
