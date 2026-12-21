@@ -9,12 +9,10 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
     :root {
-      --bg-canvas: #121417;
       --bg-surface: rgba(28, 31, 36, 0.94);
       --bg-elevated: rgba(38, 42, 49, 0.94);
-      --bg-subtle: rgba(46, 51, 59, 0.88);
-      --border-win: rgba(255, 255, 255, 0.12);
-      --border-win-strong: rgba(255, 255, 255, 0.22);
+      --border-win: rgba(255, 255, 255, 0.14);
+      --border-win-strong: rgba(255, 255, 255, 0.24);
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
       --accent: #3b82f6;
@@ -25,10 +23,8 @@
     }
 
     body.theme-light {
-      --bg-canvas: #e5e7eb;
       --bg-surface: rgba(255, 255, 255, 0.95);
       --bg-elevated: rgba(243, 244, 246, 0.96);
-      --bg-subtle: rgba(229, 231, 235, 0.92);
       --border-win: rgba(15, 23, 42, 0.14);
       --border-win-strong: rgba(15, 23, 42, 0.22);
       --text-main: #111827;
@@ -41,6 +37,8 @@
     * {
       box-sizing: border-box;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      transition: none !important;
+      animation: none !important;
     }
 
     html, body {
@@ -48,10 +46,9 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background-color: var(--bg-canvas);
+      background-color: transparent !important;
       color: var(--text-main);
       overflow: hidden;
-      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     .electron-drag {
@@ -62,21 +59,20 @@
       -webkit-app-region: no-drag;
     }
 
+    /* Ana pano ve yüzeylerin şeffaflık değişkeni ile köşe yuvarlatması */
     .win-panel {
-      background-color: rgba(var(--panel-base-rgb), var(--panel-opacity));
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background-color: rgba(var(--panel-base-rgb), var(--panel-opacity)) !important;
       border: 1px solid var(--border-win-strong);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      border-radius: 18px !important;
     }
 
     .win-surface {
-      background-color: rgba(var(--surface-base-rgb), var(--panel-opacity));
+      background-color: rgba(var(--surface-base-rgb), var(--panel-opacity)) !important;
       border: 1px solid var(--border-win);
     }
 
     .win-elevated {
-      background-color: rgba(var(--elevated-base-rgb), var(--panel-opacity));
+      background-color: rgba(var(--elevated-base-rgb), var(--panel-opacity)) !important;
       border: 1px solid var(--border-win);
     }
 
@@ -116,17 +112,17 @@
 
     .priority-card-high {
       border-left: 5px solid #f43f5e !important;
-      background-color: rgba(244, 63, 94, 0.14) !important;
+      background-color: rgba(244, 63, 94, 0.16) !important;
       border-color: rgba(244, 63, 94, 0.42);
     }
     .priority-card-medium {
       border-left: 5px solid #f59e0b !important;
-      background-color: rgba(245, 158, 11, 0.14) !important;
+      background-color: rgba(245, 158, 11, 0.16) !important;
       border-color: rgba(245, 158, 11, 0.42);
     }
     .priority-card-low {
       border-left: 5px solid #10b981 !important;
-      background-color: rgba(16, 185, 129, 0.14) !important;
+      background-color: rgba(16, 185, 129, 0.16) !important;
       border-color: rgba(16, 185, 129, 0.42);
     }
 
@@ -145,7 +141,7 @@
 </head>
 <body class="select-none">
 
-  <div id="panoContainer" class="w-full h-full win-panel overflow-hidden flex flex-col relative">
+  <div id="panoContainer" class="w-full h-full win-panel rounded-[18px] overflow-hidden flex flex-col relative">
     <header id="panelDragHeader" class="electron-drag px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2 bg-black/20">
       <div class="flex items-center gap-2 min-w-0">
         <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-[11px] font-bold text-white" style="background-color: var(--accent);">📌</span>
@@ -159,7 +155,7 @@
         <button
           id="openAddModalBtn"
           type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-medium text-white transition cursor-pointer"
+          class="px-2.5 py-1 rounded-lg text-xs font-medium text-white cursor-pointer"
           style="background-color: var(--accent);"
         >
           + Ekle
@@ -169,8 +165,8 @@
           <button
             id="winMinBtn"
             type="button"
-            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
-            title="Küçült / Arka Plana Al"
+            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 cursor-pointer"
+            title="Simge Durumuna Küçült"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M3 8.5h10" stroke-linecap="round" />
@@ -180,7 +176,7 @@
           <button
             id="winMaxBtn"
             type="button"
-            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 cursor-pointer"
             title="Büyüt / Geri Al"
           >
             <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -191,8 +187,8 @@
           <button
             id="winCloseBtn"
             type="button"
-            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-rose-600 transition cursor-pointer"
-            title="Kaydet ve Arka Plana Gizle"
+            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-white hover:bg-rose-600 cursor-pointer"
+            title="Kaydet ve Tepsiye Gizle"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
@@ -211,7 +207,7 @@
       <button
         id="tabBoardBtn"
         type="button"
-        class="py-1.5 px-2.5 rounded-lg text-white transition cursor-pointer"
+        class="py-1.5 px-2.5 rounded-lg text-white cursor-pointer"
         style="background-color: var(--accent);"
       >
         Pano
@@ -219,7 +215,7 @@
       <button
         id="tabSettingsBtn"
         type="button"
-        class="py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 transition cursor-pointer"
+        class="py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 cursor-pointer"
       >
         Ayarlar
       </button>
@@ -284,7 +280,7 @@
             <label for="opacityRange">Pano Şeffaflığı</label>
             <span id="opacityValueLabel" class="font-mono text-gray-200">%94</span>
           </div>
-          <input id="opacityRange" type="range" min="35" max="100" value="94" class="w-full accent-blue-500 cursor-pointer" />
+          <input id="opacityRange" type="range" min="25" max="100" value="94" class="w-full accent-blue-500 cursor-pointer" />
         </div>
 
         <div class="space-y-1.5">
@@ -337,14 +333,13 @@
       </div>
 
       <div class="flex items-center justify-between pt-1">
-        <button id="resetDefaultsBtn" type="button" class="px-3 py-1.5 rounded-lg win-elevated text-rose-300 hover:text-rose-200 transition cursor-pointer">
+        <button id="resetDefaultsBtn" type="button" class="px-3 py-1.5 rounded-lg win-elevated text-rose-300 hover:text-rose-200 cursor-pointer">
           Varsayılanlara Sıfırla
         </button>
       </div>
     </section>
   </div>
 
-  <!-- GENİŞLETİLMİŞ HATIRLATICI EKLE / DÜZENLE MODALI -->
   <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3">
     <div id="itemModalCard" class="w-full max-w-md rounded-2xl win-panel p-5 space-y-3.5 text-xs max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
@@ -466,8 +461,10 @@
 
     let state = loadState();
     let pendingConfirmAction = null;
+    let lastRendererMinuteKey = '';
     const triggeredDueKeys = new Set();
 
+    const panoContainer = document.getElementById('panoContainer');
     const winMinBtn = document.getElementById('winMinBtn');
     const winMaxBtn = document.getElementById('winMaxBtn');
     const winCloseBtn = document.getElementById('winCloseBtn');
@@ -572,7 +569,9 @@
       }
       if (window.panoWindow && typeof window.panoWindow.control === 'function') {
         window.panoWindow.control('close');
+        return;
       }
+      showBanner('Önizleme modunda pencere gizleme/kapatma Electron penceresinde çalışır; değişiklikler kaydedildi.');
     }
 
     function showBanner(message) {
@@ -584,15 +583,24 @@
       bannerBox.classList.add('hidden');
     }
 
+    function applyOpacityOnly(opacityPercent) {
+      const clampedOpacity = Math.min(100, Math.max(25, Number(opacityPercent) || 94));
+      const alpha = (clampedOpacity / 100).toFixed(2);
+      document.documentElement.style.setProperty('--panel-opacity', alpha);
+      if (panoContainer) {
+        panoContainer.style.setProperty('opacity', alpha, 'important');
+        panoContainer.style.setProperty('background-color', `rgba(var(--panel-base-rgb), ${alpha})`, 'important');
+      }
+      opacityValueLabel.textContent = `%${clampedOpacity}`;
+    }
+
     function applyVisualSettings() {
       const { themeMode, opacity, accent, showCompleted, priorityFilter: pFilter, sortBy, compactMode, showNotes, dueAlerts, autoStart } = state.settings;
       document.body.classList.toggle('theme-light', themeMode === 'light');
       themeModeSelect.value = themeMode === 'light' ? 'light' : 'dark';
-      const clampedOpacity = Math.min(100, Math.max(35, Number(opacity) || 94));
-      document.documentElement.style.setProperty('--panel-opacity', (clampedOpacity / 100).toFixed(2));
       document.documentElement.style.setProperty('--accent', accent || '#3b82f6');
-      opacityRange.value = String(clampedOpacity);
-      opacityValueLabel.textContent = `%${clampedOpacity}`;
+      opacityRange.value = String(Math.min(100, Math.max(25, Number(opacity) || 94)));
+      applyOpacityOnly(opacityRange.value);
       compactModeToggle.checked = Boolean(compactMode);
       showNotesToggle.checked = Boolean(showNotes);
       dueAlertsToggle.checked = dueAlerts !== false;
@@ -633,7 +641,7 @@
       const parts = [];
       if (item.date) parts.push(`📅 ${item.date}`);
       if (item.time) parts.push(`⏰ ${item.time}`);
-      return parts.length > 0 ? `<span class="text-[11px] font-medium text-gray-200">${escapeHtml(parts.join(' · '))}</span>` : '';
+      return parts.length > 0 ? `<span class="text-[10px] text-gray-400">${escapeHtml(parts.join(' · '))}</span>` : '';
     }
 
     function renderBoard() {
@@ -681,22 +689,22 @@
         } else {
           catItems.forEach((item) => {
             const cardEl = document.createElement('div');
-            cardEl.className = `p-2.5 rounded-lg win-elevated ${getPriorityCardClass(item.priority)} flex items-start justify-between gap-2 ${item.done ? 'opacity-60' : ''}`;
+            cardEl.className = `p-2 rounded-lg win-elevated ${getPriorityCardClass(item.priority)} flex items-start justify-between gap-2 ${item.done ? 'opacity-60' : ''}`;
             cardEl.innerHTML = `
               <div class="flex items-start gap-2 min-w-0 flex-1">
                 <input type="checkbox" ${item.done ? 'checked' : ''} data-action="toggle-done" data-id="${escapeHtml(item.id)}" class="mt-0.5 accent-blue-500 cursor-pointer shrink-0" />
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs font-semibold ${item.done ? 'line-through text-gray-400' : 'text-white'} break-words">${escapeHtml(item.title)}</div>
+                  <div class="text-xs font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-100'} break-words">${escapeHtml(item.title)}</div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
                     ${getPriorityBadge(item.priority)}
                     ${formatScheduleBadge(item)}
                   </div>
-                  ${state.settings.showNotes && !state.settings.compactMode && item.note ? `<div class="text-xs font-medium text-gray-100 mt-1.5 leading-relaxed break-words bg-black/25 rounded-lg px-2 py-1.5 border border-white/10">${escapeHtml(item.note)}</div>` : ''}
+                  ${state.settings.showNotes && !state.settings.compactMode && item.note ? `<div class="text-xs font-medium text-gray-200 mt-1.5 leading-relaxed break-words">${escapeHtml(item.note)}</div>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-xs text-gray-200 hover:text-white cursor-pointer" title="Düzenle">✎</button>
-                <button type="button" data-action="delete-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-xs text-rose-300 hover:text-rose-200 cursor-pointer" title="Sil">✕</button>
+                <button type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-[11px] text-gray-300 hover:text-white cursor-pointer" title="Düzenle">✎</button>
+                <button type="button" data-action="delete-item" data-id="${escapeHtml(item.id)}" class="px-1.5 py-0.5 rounded text-[11px] text-rose-300 hover:text-rose-200 cursor-pointer" title="Sil">✕</button>
               </div>
             `;
             bodyEl.appendChild(cardEl);
@@ -753,6 +761,7 @@
     }
 
     function checkDueReminders() {
+      if (!window.panoWindow || typeof window.panoWindow.openOverlayAlert !== 'function') return;
       if (state.settings.dueAlerts === false) return;
       const now = new Date();
       const yyyy = String(now.getFullYear());
@@ -760,11 +769,14 @@
       const dd = String(now.getDate()).padStart(2, '0');
       const currentYYYYMMDD = `${yyyy}-${mm}-${dd}`;
       const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const minuteKey = `${currentYYYYMMDD}-${currentHHMM}`;
+      if (minuteKey === lastRendererMinuteKey) return;
+      lastRendererMinuteKey = minuteKey;
 
       state.items.forEach((item) => {
         if (item.done || !item.time || item.time !== currentHHMM) return;
         if (item.date && item.date !== currentYYYYMMDD) return;
-        const key = `${item.id}-${currentYYYYMMDD}-${item.time}`;
+        const key = `${item.id}-${minuteKey}`;
         if (triggeredDueKeys.has(key)) return;
         triggeredDueKeys.add(key);
         triggerOverlayAlert(item);
@@ -813,19 +825,27 @@
       boardView.classList.toggle('hidden', !isBoard);
       settingsView.classList.toggle('hidden', isBoard);
       tabBoardBtn.style.backgroundColor = isBoard ? 'var(--accent)' : 'transparent';
-      tabBoardBtn.className = isBoard ? 'py-1.5 px-2.5 rounded-lg text-white transition cursor-pointer' : 'py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 transition cursor-pointer';
+      tabBoardBtn.className = isBoard ? 'py-1.5 px-2.5 rounded-lg text-white cursor-pointer' : 'py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 cursor-pointer';
       tabSettingsBtn.style.backgroundColor = !isBoard ? 'var(--accent)' : 'transparent';
-      tabSettingsBtn.className = !isBoard ? 'py-1.5 px-2.5 rounded-lg text-white transition cursor-pointer' : 'py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 transition cursor-pointer';
+      tabSettingsBtn.className = !isBoard ? 'py-1.5 px-2.5 rounded-lg text-white cursor-pointer' : 'py-1.5 px-2.5 rounded-lg text-gray-400 hover:text-gray-200 cursor-pointer';
       if (!isBoard) renderCategorySettings();
     }
 
     winMinBtn.addEventListener('click', () => {
       saveState();
-      if (window.panoWindow) window.panoWindow.control('minimize');
+      if (window.panoWindow && typeof window.panoWindow.control === 'function') {
+        window.panoWindow.control('minimize');
+      } else {
+        showBanner('Önizleme modunda küçültme komutu Electron penceresine gönderilir.');
+      }
     });
     winMaxBtn.addEventListener('click', () => {
       saveState();
-      if (window.panoWindow) window.panoWindow.control('toggle-maximize');
+      if (window.panoWindow && typeof window.panoWindow.control === 'function') {
+        window.panoWindow.control('toggle-maximize');
+      } else if (panoContainer) {
+        panoContainer.classList.toggle('preview-expanded');
+      }
     });
     winCloseBtn.addEventListener('click', () => flushAndCloseApp());
 
@@ -908,13 +928,12 @@
 
     opacityRange.addEventListener('input', () => {
       state.settings.opacity = Number(opacityRange.value);
-      opacityValueLabel.textContent = `%${state.settings.opacity}`;
-      document.documentElement.style.setProperty('--panel-opacity', (state.settings.opacity / 100).toFixed(2));
+      applyOpacityOnly(state.settings.opacity);
     });
     opacityRange.addEventListener('change', () => {
       state.settings.opacity = Number(opacityRange.value);
+      applyOpacityOnly(state.settings.opacity);
       saveState();
-      applyVisualSettings();
     });
 
     themeModeSelect.addEventListener('change', () => {
@@ -1049,8 +1068,7 @@
     applyVisualSettings();
     renderBoard();
     saveState();
-    checkDueReminders();
-    setInterval(checkDueReminders, 20000);
+    setInterval(checkDueReminders, 60000);
   </script>
 </body>
 </html>
