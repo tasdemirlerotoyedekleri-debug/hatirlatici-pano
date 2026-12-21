@@ -1,4 +1,4 @@
-   \$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 10)
+     \$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 10)
       $g.DrawRectangle($pen, 18, 18, 220, 220)
 
       \$pin = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))
@@ -24,17 +24,6 @@
       $bw.Write([UInt32]22)$bw.Write($pngBytes)$bw.Flush()
       [System.IO.File]::WriteAllBytes("icon.ico", \$msIco.ToArray())
       $bw.Dispose()$msIco.Dispose()
-
-      \$nsisLines = @(
-        '!macro customUnInstall',
-        '  ExecWait "\"\$INSTDIR\Hatirlatici Pano.exe\" --cleanup-uninstall"',
-        '  RMDir /r "\$APPDATA\hatirlatici-pano"',
-        '  RMDir /r "\$APPDATA\Hatirlatici Pano"',
-        '  RMDir /r "\$LOCALAPPDATA\hatirlatici-pano-updater"',
-        '  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hatirlatici Pano"',
-        '!macroend'
-      )
-      Set-Content -Path "installer.nsh" -Value (\$nsisLines -join "`r`n") -Encoding UTF8
   - run: npm run build:exe
   - uses: actions/upload-artifact@v4
     with:
