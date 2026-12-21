@@ -12,5 +12,8 @@ contextBridge.exposeInMainWorld('panoWindow', {
   openOverlayAlert: (payload) => ipcRenderer.send('open-overlay-alert', payload),
   onAlertAction: (callback) => {
     ipcRenderer.on('alert-action-from-overlay', (_event, data) => callback(data));
+  },
+  onSyncFromMain: (callback) => {
+    ipcRenderer.on('sync-state-from-main', (_event, jsonString) => callback(jsonString));
   }
 });
