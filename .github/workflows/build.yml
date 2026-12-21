@@ -61,6 +61,19 @@ jobs:
           [System.IO.File]::WriteAllBytes("icon.ico", $msIco.ToArray())
           $bw.Dispose()
           $msIco.Dispose()
+      - name: Write NSIS custom uninstaller hook
+        shell: pwsh
+        run: |
+          $nsisHook = @"
+          !macro customUnInstall
+            ExecWait '"$INSTDIR\Hatirlatici Pano.exe" --cleanup-uninstall'
+            RMDir /r "$APPDATA\hatirlatici-pano"
+            RMDir /r "$APPDATA\Hatirlatici Pano"
+            RMDir /r "$LOCALAPPDATA\hatirlatici-pano-updater"
+            DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hatirlatici Pano"
+          !macroend
+          "@
+          Set-Content -Path "installer.nsh" -Value $nsisHook -Encoding UTF8
       - run: npm run build:exe
       - uses: actions/upload-artifact@v4
         with:
