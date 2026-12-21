@@ -1,4 +1,4 @@
- function New-BoardBitmap([int]$size) {$bmp = New-Object System.Drawing.Bitmap($size,$size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+     function New-BoardBitmap([int]$size) {$bmp = New-Object System.Drawing.Bitmap($size,$size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias$g.Clear([System.Drawing.Color]::FromArgb(255, 18, 20, 23))
 
@@ -67,18 +67,7 @@
       }
       Write-Host "icon.ico generated successfully. Size: $($check.Length) bytes"
   - name: Write NSIS custom uninstaller hook
-    shell: pwsh
-    run: |
-      \$lines = @(
-        '!macro customUnInstall',
-        '  ExecWait ''"''\$INSTDIR\Hatirlatici Pano.exe''" --cleanup-uninstall''',
-        '  RMDir /r "\$APPDATA\hatirlatici-pano"',
-        '  RMDir /r "\$APPDATA\Hatirlatici Pano"',
-        '  RMDir /r "\$LOCALAPPDATA\hatirlatici-pano-updater"',
-        '  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hatirlatici Pano"',
-        '!macroend'
-      )
-      \$lines -join "`r`n" | Set-Content -Path "installer.nsh" -Encoding UTF8
+    run: node -e "const fs = require('fs'); const nsh = ['!macro customUnInstall', '  ExecWait '\"'\"'\"'\"'$INSTDIR\\\\Hatirlatici Pano.exe'\"'\"'\"'\"' --cleanup-uninstall\"', '  RMDir /r \"$APPDATA\\\\hatirlatici-pano\"', '  RMDir /r \"$APPDATA\\\\Hatirlatici Pano\"', '  RMDir /r \"$LOCALAPPDATA\\\\hatirlatici-pano-updater\"', '  DeleteRegValue HKCU \"Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\" \"Hatirlatici Pano\"', '!macroend'].join('\r\n'); fs.writeFileSync('installer.nsh', nsh, 'utf8');"
   - run: npm run build:exe
   - uses: actions/upload-artifact@v4
     with:
