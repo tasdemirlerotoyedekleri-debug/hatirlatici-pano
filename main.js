@@ -2,7 +2,6 @@ const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, Notification, scre
 const path = require('path');
 const fs = require('fs');
 
-// Tek örnek (single-instance) kilidi: İkinci kez tıklandığında yeni süreç/tepsi ikonu açmak yerine mevcut pencereyi öne getirir.
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
@@ -16,6 +15,8 @@ let lastKnownState = null;
 let saveBoundsTimer = null;
 let saveStateTimer = null;
 let backgroundCheckTimer = null;
+let minuteAlignTimeout = null;
+let lastCheckedMinuteKey = '';
 const triggeredDueKeys = new Set();
 
 function getBackupFilePath() {
@@ -24,6 +25,32 @@ function getBackupFilePath() {
 
 function getBoundsFilePath() {
   return path.join(app.getPath('userData'), 'window-bounds.json');
+}
+
+function resolveTrayIcon() {
+  const candidates = [
+    path.join(__dirname, 'icon.ico'),
+    path.join(process.resourcesPath || __dirname, 'icon.ico'),
+    path.join(app.getAppPath(), 'icon.ico')
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      if (candidate && fs.existsSync(candidate)) {
+        const img = nativeImage.createFromPath(candidate);
+        if (img && !img.isEmpty()) {
+          return img.resize({ width: 16, height: 16 });
+        }
+      }
+    } catch (_) {}
+  }
+
+  const fallbackPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWUlEQVR42mNgGAWjYBSMglEwCkbBsAFsH4MPR/7///8/AwMDAwMDIyMjAyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxoAAAYWGC3s0T3/AAAAAElFTkSuQmCC',
+    'base64'
+  );
+  const fallbackImg = nativeImage.createFromBuffer(fallbackPng);
+  return fallbackImg && !fallbackImg.isEmpty() ? fallbackImg.resize({ width: 16, height: 16 }) : nativeImage.createEmpty();
 }
 
 function isValidBounds(bounds) {
@@ -83,7 +110,34 @@ function scheduleSaveWindowBounds() {
   if (saveBoundsTimer) clearTimeout(saveBoundsTimer);
   saveBoundsTimer = setTimeout(() => {
     writeWindowBounds();
-  }, 250);
+  }, 1500);
+}
+
+function getAutoStartEnabled() {
+  try {
+    return Boolean(app.getLoginItemSettings().openAtLogin);
+  } catch (_) {
+    return false;
+  }
+}
+
+function setAutoStartEnabled(enabled) {
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      path: process.execPath
+    });
+  } catch (_) {}
+}
+
+function syncAutoStartWithState(stateObj) {
+  try {
+    if (stateObj && stateObj.settings && typeof stateObj.settings.autoStart === 'boolean') {
+      if (getAutoStartEnabled() !== stateObj.settings.autoStart) {
+        setAutoStartEnabled(stateObj.settings.autoStart);
+      }
+    }
+  } catch (_) {}
 }
 
 function readPersistedState(forceDiskReload = false) {
@@ -113,58 +167,100 @@ function writePersistedState(jsonStringOrObj) {
     const parsed = JSON.parse(serialized);
     if (parsed && typeof parsed === 'object') {
       lastKnownState = parsed;
+      syncAutoStartWithState(parsed);
       fs.writeFileSync(getBackupFilePath(), serialized, 'utf8');
     }
   } catch (_) {}
 }
 
 function scheduleSavePersistedState(jsonStringOrObj) {
+  if (typeof jsonStringOrObj === 'string') {
+    try {
+      const parsed = JSON.parse(jsonStringOrObj);
+      if (parsed && typeof parsed === 'object') {
+        lastKnownState = parsed;
+        syncAutoStartWithState(parsed);
+      }
+    } catch (_) {}
+  }
   if (saveStateTimer) clearTimeout(saveStateTimer);
   saveStateTimer = setTimeout(() => {
-    writePersistedState(jsonStringOrObj);
-  }, 150);
+    writePersistedState(lastKnownState || jsonStringOrObj);
+  }, 1500);
 }
 
 function pushLatestStateToRenderer() {
   try {
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    const latest = readPersistedState(true);
+    const latest = readPersistedState(false);
     if (latest && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
       mainWindow.webContents.send('sync-state-from-main', JSON.stringify(latest));
     }
   } catch (_) {}
 }
 
-function applyBackgroundResourceMode(isHidden) {
+function applyMicroPowerMode(isLowPower) {
   try {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     const wc = mainWindow.webContents;
     if (!wc || wc.isDestroyed()) return;
     if (typeof wc.setFrameRate === 'function') {
-      wc.setFrameRate(isHidden ? 1 : 60);
+      wc.setFrameRate(isLowPower ? 1 : 30);
+    }
+    if (typeof wc.setBackgroundThrottling === 'function') {
+      wc.setBackgroundThrottling(true);
     }
   } catch (_) {}
 }
 
 function showMainWindow() {
   try {
+    createTray();
     if (!mainWindow || mainWindow.isDestroyed()) {
       createWindow();
       return;
     }
-    applyBackgroundResourceMode(false);
+    applyMicroPowerMode(false);
     pushLatestStateToRenderer();
     if (mainWindow.isMinimized()) {
       mainWindow.restore();
     }
+    mainWindow.setSkipTaskbar(false);
     mainWindow.show();
     mainWindow.focus();
-    mainWindow.moveTop();
+  } catch (_) {}
+}
+
+function minimizeMainWindowNormally() {
+  try {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (saveBoundsTimer) {
+      clearTimeout(saveBoundsTimer);
+      saveBoundsTimer = null;
+    }
+    writeWindowBounds();
+    if (saveStateTimer) {
+      clearTimeout(saveStateTimer);
+      saveStateTimer = null;
+    }
+    if (lastKnownState) {
+      writePersistedState(lastKnownState);
+    }
+    mainWindow.setSkipTaskbar(false);
+    applyMicroPowerMode(true);
+    if (!mainWindow.isMinimized()) {
+      mainWindow.minimize();
+    }
   } catch (_) {}
 }
 
 function hideMainWindowToBackground() {
   try {
+    createTray();
+    if (saveBoundsTimer) {
+      clearTimeout(saveBoundsTimer);
+      saveBoundsTimer = null;
+    }
     writeWindowBounds();
     if (saveStateTimer) {
       clearTimeout(saveStateTimer);
@@ -174,28 +270,12 @@ function hideMainWindowToBackground() {
       writePersistedState(lastKnownState);
     }
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.send('flush-before-close');
+    if (mainWindow.isMinimized()) {
+      mainWindow.restore();
     }
+    mainWindow.setSkipTaskbar(true);
     mainWindow.hide();
-    applyBackgroundResourceMode(true);
-  } catch (_) {}
-}
-
-function getAutoStartEnabled() {
-  try {
-    return Boolean(app.getLoginItemSettings().openAtLogin);
-  } catch (_) {
-    return false;
-  }
-}
-
-function setAutoStartEnabled(enabled) {
-  try {
-    app.setLoginItemSettings({
-      openAtLogin: Boolean(enabled),
-      path: process.execPath
-    });
+    applyMicroPowerMode(true);
   } catch (_) {}
 }
 
@@ -243,9 +323,11 @@ function createWindow() {
     minHeight: 320,
     resizable: true,
     frame: false,
-    transparent: false,
+    transparent: true,
+    hasShadow: false,
     show: false,
-    backgroundColor: '#121417',
+    skipTaskbar: false,
+    backgroundColor: '#00000000',
     autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
@@ -261,6 +343,7 @@ function createWindow() {
   mainWindow.once('ready-to-show', () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     pushLatestStateToRenderer();
+    mainWindow.setSkipTaskbar(false);
     mainWindow.show();
     mainWindow.focus();
   });
@@ -268,17 +351,21 @@ function createWindow() {
   mainWindow.on('move', scheduleSaveWindowBounds);
   mainWindow.on('resize', scheduleSaveWindowBounds);
 
-  mainWindow.on('minimize', (e) => {
-    e.preventDefault();
-    hideMainWindowToBackground();
+  mainWindow.on('minimize', () => {
+    applyMicroPowerMode(true);
+  });
+
+  mainWindow.on('restore', () => {
+    applyMicroPowerMode(false);
+    pushLatestStateToRenderer();
   });
 
   mainWindow.on('hide', () => {
-    applyBackgroundResourceMode(true);
+    applyMicroPowerMode(true);
   });
 
   mainWindow.on('show', () => {
-    applyBackgroundResourceMode(false);
+    applyMicroPowerMode(false);
     pushLatestStateToRenderer();
   });
 
@@ -293,10 +380,10 @@ function createWindow() {
 
 function buildAlertHtml(payload) {
   const safe = (v) => String(v || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
   const accent = /^#[0-9a-fA-F]{6}$/.test(payload.accent || '') ? payload.accent : '#3b82f6';
   const priorityLabel = payload.priority === 'high' ? 'YÜKSEK ÖNCELİK' : payload.priority === 'low' ? 'DÜŞÜK ÖNCELİK' : 'ORTA ÖNCELİK';
@@ -316,16 +403,16 @@ function buildAlertHtml(payload) {
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       background: #101318; color: #f3f4f6;
-      border: 2px solid ${accent}; border-radius: 20px;
+      border: 2px solid ${accent}; border-radius: 16px;
       overflow: hidden; user-select: none;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 20px 22px;
+      padding: 18px 20px;
     }
     .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .bell {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: ${accent}; color: #fff; font-size: 18px;
+      width: 36px; height: 36px; border-radius: 10px;
+      background: ${accent}; color: #fff; font-size: 17px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .cat { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #9ca3af; }
@@ -335,22 +422,22 @@ function buildAlertHtml(payload) {
       color: ${priorityColor}; border: 1px solid ${priorityColor}66; background: ${priorityColor}22;
       white-space: nowrap;
     }
-    .content { margin: 12px 0; overflow-y: auto; flex: 1; }
-    .title { font-size: 20px; font-weight: 700; line-height: 1.3; color: #ffffff; word-break: break-word; margin-bottom: 10px; }
+    .content { margin: 10px 0; overflow-y: auto; flex: 1; }
+    .title { font-size: 19px; font-weight: 700; line-height: 1.3; color: #ffffff; word-break: break-word; margin-bottom: 8px; }
     .meta-pill {
       display: inline-block; font-size: 12px; font-weight: 600;
       background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
-      padding: 5px 10px; border-radius: 10px; color: #e5e7eb; margin-bottom: 10px;
+      padding: 4px 10px; border-radius: 8px; color: #e5e7eb; margin-bottom: 8px;
     }
     .note-box {
-      font-size: 14px; line-height: 1.5; color: #e5e7eb;
+      font-size: 13px; line-height: 1.5; color: #e5e7eb;
       background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 14px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word;
+      border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word;
     }
-    .actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; }
     button {
-      border: 0; border-radius: 12px; padding: 10px 16px;
-      font-size: 13px; font-weight: 600; cursor: pointer;
+      border: 0; border-radius: 10px; padding: 9px 14px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .btn-secondary { background: rgba(255,255,255,0.12); color: #f3f4f6; }
     .btn-secondary:hover { background: rgba(255,255,255,0.2); }
@@ -416,21 +503,26 @@ function openOverlayAlertWindow(payload) {
     y,
     frame: false,
     transparent: false,
+    hasShadow: false,
     resizable: false,
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    skipTaskbar: false,
+    skipTaskbar: true,
     alwaysOnTop: true,
-    focusable: true,
+    focusable: false,
     backgroundColor: '#101318',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       contextIsolation: false,
-      nodeIntegration: true
+      nodeIntegration: true,
+      backgroundThrottling: true
     }
   });
 
+  if (alertWindow.webContents && typeof alertWindow.webContents.setFrameRate === 'function') {
+    alertWindow.webContents.setFrameRate(15);
+  }
   alertWindow.setAlwaysOnTop(true, 'screen-saver');
   if (typeof alertWindow.setVisibleOnAllWorkspaces === 'function') {
     alertWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -441,18 +533,12 @@ function openOverlayAlertWindow(payload) {
   alertWindow.once('ready-to-show', () => {
     if (!alertWindow || alertWindow.isDestroyed()) return;
     alertWindow.setAlwaysOnTop(true, 'screen-saver');
-    alertWindow.show();
-    alertWindow.focus();
-    alertWindow.moveTop();
+    alertWindow.showInactive();
   });
 
   alertWindow.on('closed', () => {
     alertWindow = null;
   });
-
-  if (process.platform === 'win32' && mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.flashFrame === 'function') {
-    mainWindow.flashFrame(true);
-  }
 
   try {
     if (Notification.isSupported() && payload && payload.title) {
@@ -460,7 +546,7 @@ function openOverlayAlertWindow(payload) {
         title: `Hatırlatıcı: ${payload.title}`,
         body: payload.note || `${payload.category || 'Hatırlatıcı'} ${payload.time ? '· ' + payload.time : ''}`,
         icon: fs.existsSync(iconPath) ? iconPath : undefined,
-        urgency: 'critical'
+        silent: true
       });
       sysNotif.show();
     }
@@ -469,7 +555,7 @@ function openOverlayAlertWindow(payload) {
 
 function applyBackgroundAlertAction(data) {
   if (!data || !data.id) return;
-  const current = readPersistedState(true);
+  const current = readPersistedState(false);
   if (!current || !Array.isArray(current.items)) return;
   const target = current.items.find((i) => i.id === data.id);
   if (!target) return;
@@ -490,29 +576,33 @@ function applyBackgroundAlertAction(data) {
     writePersistedState(current);
   }
 
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
     mainWindow.webContents.send('alert-action-from-overlay', data);
     mainWindow.webContents.send('sync-state-from-main', JSON.stringify(current));
   }
 }
 
 function checkBackgroundReminders() {
-  const current = readPersistedState(false);
-  if (!current || !Array.isArray(current.items)) return;
-  const settings = current.settings || {};
-  if (settings.dueAlerts === false) return;
-
   const now = new Date();
   const yyyy = String(now.getFullYear());
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const dd = String(now.getDate()).padStart(2, '0');
   const currentYYYYMMDD = `${yyyy}-${mm}-${dd}`;
   const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const minuteKey = `${currentYYYYMMDD}-${currentHHMM}`;
+
+  if (minuteKey === lastCheckedMinuteKey) return;
+  lastCheckedMinuteKey = minuteKey;
+
+  const current = readPersistedState(false);
+  if (!current || !Array.isArray(current.items) || current.items.length === 0) return;
+  const settings = current.settings || {};
+  if (settings.dueAlerts === false) return;
 
   current.items.forEach((item) => {
     if (!item || item.done || !item.time || item.time !== currentHHMM) return;
     if (item.date && item.date !== currentYYYYMMDD) return;
-    const key = `${item.id}-${currentYYYYMMDD}-${item.time}`;
+    const key = `${item.id}-${minuteKey}`;
     if (triggeredDueKeys.has(key)) return;
     triggeredDueKeys.add(key);
     openOverlayAlertWindow({
@@ -527,6 +617,24 @@ function checkBackgroundReminders() {
       accent: settings.accent
     });
   });
+}
+
+function startAlignedMinuteScheduler() {
+  if (minuteAlignTimeout) {
+    clearTimeout(minuteAlignTimeout);
+    minuteAlignTimeout = null;
+  }
+  if (backgroundCheckTimer) {
+    clearInterval(backgroundCheckTimer);
+    backgroundCheckTimer = null;
+  }
+  checkBackgroundReminders();
+  const now = new Date();
+  const msToNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+  minuteAlignTimeout = setTimeout(() => {
+    checkBackgroundReminders();
+    backgroundCheckTimer = setInterval(checkBackgroundReminders, 60000);
+  }, Math.max(250, msToNextMinute));
 }
 
 ipcMain.on('sync-state-snapshot', (_event, jsonString) => {
@@ -550,7 +658,7 @@ ipcMain.on('alert-window-action', (_event, data) => {
 ipcMain.on('window-control', (_event, action) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (action === 'minimize') {
-    hideMainWindowToBackground();
+    minimizeMainWindowNormally();
   } else if (action === 'toggle-maximize') {
     mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
     scheduleSaveWindowBounds();
@@ -560,22 +668,50 @@ ipcMain.on('window-control', (_event, action) => {
 });
 
 ipcMain.on('save-and-close-now', (_event, payload) => {
+  if (saveBoundsTimer) {
+    clearTimeout(saveBoundsTimer);
+    saveBoundsTimer = null;
+  }
+  if (saveStateTimer) {
+    clearTimeout(saveStateTimer);
+    saveStateTimer = null;
+  }
   writeWindowBounds();
   writePersistedState(payload);
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.hide();
-    applyBackgroundResourceMode(true);
-  }
+  hideMainWindowToBackground();
 });
 
 ipcMain.handle('get-auto-start', () => getAutoStartEnabled());
-ipcMain.on('set-auto-start', (_event, enabled) => setAutoStartEnabled(Boolean(enabled)));
+ipcMain.on('set-auto-start', (_event, enabled) => {
+  const val = Boolean(enabled);
+  setAutoStartEnabled(val);
+  if (lastKnownState && typeof lastKnownState === 'object') {
+    lastKnownState.settings = { ...(lastKnownState.settings || {}), autoStart: val };
+    scheduleSavePersistedState(lastKnownState);
+  }
+});
 
 function exitAppCompletely() {
+  if (saveBoundsTimer) {
+    clearTimeout(saveBoundsTimer);
+    saveBoundsTimer = null;
+  }
+  if (saveStateTimer) {
+    clearTimeout(saveStateTimer);
+    saveStateTimer = null;
+  }
+  if (minuteAlignTimeout) {
+    clearTimeout(minuteAlignTimeout);
+    minuteAlignTimeout = null;
+  }
+  if (backgroundCheckTimer) {
+    clearInterval(backgroundCheckTimer);
+    backgroundCheckTimer = null;
+  }
   writeWindowBounds();
-  if (saveBoundsTimer) clearTimeout(saveBoundsTimer);
-  if (saveStateTimer) clearTimeout(saveStateTimer);
-  if (backgroundCheckTimer) clearInterval(backgroundCheckTimer);
+  if (lastKnownState) {
+    writePersistedState(lastKnownState);
+  }
   isQuitting = true;
 
   if (tray) {
@@ -596,21 +732,14 @@ function exitAppCompletely() {
 }
 
 function createTray() {
-  if (tray) {
+  if (tray && !tray.isDestroyed()) {
     try {
       tray.setToolTip('Hatırlatıcı Pano');
     } catch (_) {}
     return;
   }
 
-  const iconPath = path.join(__dirname, 'icon.ico');
-  let icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
-  if (icon.isEmpty()) {
-    icon = nativeImage.createFromDataURL(
-      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAf0lEQVQ4T2NkoBAwUqifgboG/v//P2RkZGRgYGD4D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T/w8AAAMyEBB6w7m2AAAAAElFTkSuQmCC'
-    );
-  }
-
+  const icon = resolveTrayIcon();
   tray = new Tray(icon);
   tray.setToolTip('Hatırlatıcı Pano');
   tray.setIgnoreDoubleClickEvents(true);
@@ -623,7 +752,7 @@ function createTray() {
       }
     },
     {
-      label: 'Arka Plana Gizle',
+      label: 'Tepsiye Gizle',
       click: () => {
         hideMainWindowToBackground();
       }
@@ -640,19 +769,11 @@ function createTray() {
   tray.setContextMenu(contextMenu);
 
   tray.on('click', () => {
-    if (!mainWindow || mainWindow.isDestroyed()) {
-      createWindow();
-      return;
-    }
-    if (mainWindow.isVisible()) {
-      hideMainWindowToBackground();
-    } else {
-      showMainWindow();
-    }
+    showMainWindow();
   });
 
   tray.on('right-click', () => {
-    if (tray) {
+    if (tray && !tray.isDestroyed()) {
       tray.popUpContextMenu(contextMenu);
     }
   });
@@ -682,14 +803,19 @@ app.whenReady().then(() => {
     return;
   }
 
-  readPersistedState(true);
+  const loaded = readPersistedState(true);
   if (!app.getLoginItemSettings().wasOpenedAtLogin && isFirstRunForAutoStart()) {
-    setAutoStartEnabled(true);
+    const initialAuto = loaded && loaded.settings && typeof loaded.settings.autoStart === 'boolean'
+      ? loaded.settings.autoStart
+      : true;
+    setAutoStartEnabled(initialAuto);
+  } else if (loaded) {
+    syncAutoStartWithState(loaded);
   }
-  createWindow();
+
   createTray();
-  checkBackgroundReminders();
-  backgroundCheckTimer = setInterval(checkBackgroundReminders, 30000);
+  createWindow();
+  startAlignedMinuteScheduler();
 
   app.on('activate', () => {
     showMainWindow();
@@ -697,8 +823,18 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  if (saveBoundsTimer) {
+    clearTimeout(saveBoundsTimer);
+    saveBoundsTimer = null;
+  }
+  if (saveStateTimer) {
+    clearTimeout(saveStateTimer);
+    saveStateTimer = null;
+  }
   writeWindowBounds();
-  if (saveStateTimer) clearTimeout(saveStateTimer);
+  if (lastKnownState) {
+    writePersistedState(lastKnownState);
+  }
 });
 
 app.on('window-all-closed', () => {
