@@ -1,4 +1,4 @@
-     \$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 10)
+  \$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 10)
       $g.DrawRectangle($pen, 18, 18, 220, 220)
 
       \$pin = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))
