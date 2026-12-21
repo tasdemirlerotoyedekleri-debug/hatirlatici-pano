@@ -543,6 +543,27 @@
       return serialized;
     }
 
+    function applyExternalStateJson(jsonString) {
+      if (!jsonString || typeof jsonString !== 'string') return;
+      try {
+        const parsed = JSON.parse(jsonString);
+        if (!parsed || typeof parsed !== 'object') return;
+        state = {
+          categories: Array.isArray(parsed.categories) && parsed.categories.length > 0 ? parsed.categories : [...DEFAULT_STATE.categories],
+          items: Array.isArray(parsed.items) ? parsed.items : [...DEFAULT_STATE.items],
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, jsonString);
+        } catch (_) {}
+        applyVisualSettings();
+        renderBoard();
+        if (!settingsView.classList.contains('hidden')) {
+          renderCategorySettings();
+        }
+      } catch (_) {}
+    }
+
     function flushAndCloseApp() {
       const serialized = saveState();
       if (window.panoWindow && typeof window.panoWindow.flushAndClose === 'function') {
@@ -1015,6 +1036,9 @@
     if (window.panoWindow && typeof window.panoWindow.onFlushBeforeClose === 'function') {
       window.panoWindow.onFlushBeforeClose(() => flushAndCloseApp());
     }
+    if (window.panoWindow && typeof window.panoWindow.onSyncFromMain === 'function') {
+      window.panoWindow.onSyncFromMain((jsonString) => applyExternalStateJson(jsonString));
+    }
     if (window.panoWindow && typeof window.panoWindow.getAutoStart === 'function') {
       window.panoWindow.getAutoStart().then((enabled) => {
         state.settings.autoStart = Boolean(enabled);
@@ -1026,7 +1050,7 @@
     renderBoard();
     saveState();
     checkDueReminders();
-    setInterval(checkDueReminders, 10000);
+    setInterval(checkDueReminders, 20000);
   </script>
 </body>
 </html>
