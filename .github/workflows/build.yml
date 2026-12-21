@@ -8,88 +8,51 @@ steps:
 with:
 node-version: 20
 - run: npm install
-- name: Generate valid multi-size icon.ico
+- name: Generate icon.ico and installer.nsh
 shell: pwsh
 run: |
-$lines = @(
-'Add-Type -AssemblyName System.Drawing',
-'function New-BoardBitmap([int]$size) {',
-'  $bmp = New-Object System.Drawing.Bitmap($size,$size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)',
-'  $g = [System.Drawing.Graphics]::FromImage($bmp)',
-'  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias',
-'  $g.Clear([System.Drawing.Color]::FromArgb(255, 18, 20, 23))',
-'  $s =$size / 256.0',
-'  $penWidth = [Math]::Max(1.5, 10.0 * $s)',
-'  $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246),$penWidth)',
-'  $g.DrawRectangle($pen, (18 * $s), (18 * $s), (220 * $s), (220 * $s))',
-'  $pin = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))',
-'  $g.FillRectangle($pin, (88 * $s), (46 * $s), (80 * $s), (24 * $s))',
-'  $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 244, 63, 94))), (70 * $s), (100 * $s), (18 * $s), (18 * $s))',
-'  $g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 243, 244, 246))), (100 * $s), (102 * $s), (86 * $s), (14 * $s))',
-'  $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 245, 158, 11))), (70 * $s), (136 * $s), (18 * $s), (18 * $s))',
-'  $g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 203, 213, 225))), (100 * $s), (138 * $s), (72 * $s), (14 * $s))',
-'  $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 16, 185, 129))), (70 * $s), (172 * $s), (18 * $s), (18 * $s))',
-'  $g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 148, 163, 184))), (100 * $s), (174 * $s), (58 * $s), (14 * $s))',
-'  $g.Dispose()',
-'  return $bmp',
-'}',
-'$sizes = @(16, 32, 48, 256)', '$entries = @()',
-'foreach ($sz in$sizes) {',
-'  $bmp = New-BoardBitmap$sz',
-'  $msPng = New-Object System.IO.MemoryStream',
-'  $bmp.Save($msPng, [System.Drawing.Imaging.ImageFormat]::Png)',
-'  $pngData =$msPng.ToArray()',
-'  $msPng.Dispose()',
-'  $bmp.Dispose()',
-'  $entries += ,@([int]$sz, [byte[]]$pngData)',
-'}',
-'$msIco = New-Object System.IO.MemoryStream',
-'$bw = New-Object System.IO.BinaryWriter($msIco)',
-'$bw.Write([UInt16]0)', '$bw.Write([UInt16]1)',
-'$bw.Write([UInt16]$entries.Count)',
-'$headerSize = 6 + (16 * $entries.Count)',
-'$currentOffset = [UInt32]$headerSize',
-'foreach ($entry in$entries) {',
-'  $sz = $entry[0]', '$pngBytes = $entry[1]', '$wByte = if ($sz -ge 256) { [Byte]0 } else { [Byte]$sz }',
-'  $hByte = if ($sz -ge 256) { [Byte]0 } else { [Byte]$sz }',
-'  $bw.Write($wByte)',
-'  $bw.Write($hByte)',
-'  $bw.Write([Byte]0)', '$bw.Write([Byte]0)',
-'  $bw.Write([UInt16]1)', '$bw.Write([UInt16]32)',
-'  $bw.Write([UInt32]$pngBytes.Length)',
-'  $bw.Write([UInt32]$currentOffset)',
-'  $currentOffset += [UInt32]$pngBytes.Length',
-'}',
-'foreach ($entry in$entries) {',
-'  $bw.Write($entry[1])', '}', '$bw.Flush()',
-'$icoBytes =$msIco.ToArray()',
-'$bw.Dispose()',
-'$msIco.Dispose()',
-'[System.IO.File]::WriteAllBytes("icon.ico", $icoBytes)',
-'$check = [System.IO.File]::ReadAllBytes("icon.ico")',
-'if ($check.Length -lt 22 -or $check[0] -ne 0 -or$check[1] -ne 0 -or $check[2] -ne 1 -or$check[3] -ne 0) {',
-'  throw "Generated icon.ico header validation failed!"',
-'}',
-'Write-Host "icon.ico generated successfully. Size: $($check.Length) bytes"'
-)
-$scriptPath = Join-Path$env:TEMP 'gen_ico.ps1'
-Set-Content -Path $scriptPath -Value ($lines -join [Environment]::NewLine) -Encoding UTF8
-& pwsh -NoProfile -ExecutionPolicy Bypass -File $scriptPath
-- name: Write NSIS custom uninstaller hook
-shell: pwsh
-run: |
-$nsisLines = @(
-'!macro customUnInstall',
-'  ExecWait ''"'"'$INSTDIR\Hatirlatici Pano.exe'"'"' --cleanup-uninstall''',
-'  RMDir /r "$APPDATA\hatirlatici-pano"',
-'  RMDir /r "$APPDATA\Hatirlatici Pano"',
-'  RMDir /r "$LOCALAPPDATA\hatirlatici-pano-updater"',
-'  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hatirlatici Pano"',
-'!macroend'
-)
-Set-Content -Path "installer.nsh" -Value ($nsisLines -join [Environment]::NewLine) -Encoding UTF8
-- run: npm run build:exe
-- uses: actions/upload-artifact@v4
-with:
-name: Hatirlatici-Pano-EXE
-path: dist/*.exe
+Add-Type -AssemblyName System.Drawing
+$bmp = New-Object System.Drawing.Bitmap(256, 256)
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias$g.Clear([System.Drawing.Color]::FromArgb(255, 18, 20, 23))      \$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 59, 130, 246), 10)
+      $g.DrawRectangle($pen, 18, 18, 220, 220)
+
+      \$pin = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 59, 130, 246))
+      $g.FillRectangle($pin, 88, 46, 80, 24)
+
+      $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 244, 63, 94))), 70, 100, 18, 18)$g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 243, 244, 246))), 100, 102, 86, 14)
+
+      $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 245, 158, 11))), 70, 136, 18, 18)$g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 203, 213, 225))), 100, 138, 72, 14)
+
+      $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 16, 185, 129))), 70, 172, 18, 18)$g.FillRectangle((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 148, 163, 184))), 100, 174, 58, 14)
+
+      \$msPng = New-Object System.IO.MemoryStream
+      \$bmp.Save($msPng, [System.Drawing.Imaging.ImageFormat]::Png)$pngBytes = $msPng.ToArray()$msPng.Dispose()
+      $g.Dispose()$bmp.Dispose()
+
+      \$msIco = New-Object System.IO.MemoryStream
+      \$bw = New-Object System.IO.BinaryWriter($msIco)$bw.Write([UInt16]0)
+      $bw.Write([UInt16]1)$bw.Write([UInt16]1)
+      $bw.Write([Byte]0)$bw.Write([Byte]0)
+      $bw.Write([Byte]0)$bw.Write([Byte]0)
+      $bw.Write([UInt16]1)$bw.Write([UInt16]32)
+      $bw.Write([UInt32]$pngBytes.Length)
+      $bw.Write([UInt32]22)$bw.Write($pngBytes)$bw.Flush()
+      [System.IO.File]::WriteAllBytes("icon.ico", \$msIco.ToArray())
+      $bw.Dispose()$msIco.Dispose()
+
+      \$nshLines = @(
+        '!macro customUnInstall',
+        '  ExecWait ''"''\$INSTDIR\Hatirlatici Pano.exe''" --cleanup-uninstall''',
+        '  RMDir /r "\$APPDATA\hatirlatici-pano"',
+        '  RMDir /r "\$APPDATA\Hatirlatici Pano"',
+        '  RMDir /r "\$LOCALAPPDATA\hatirlatici-pano-updater"',
+        '  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hatirlatici Pano"',
+        '!macroend'
+      )
+      Set-Content -Path "installer.nsh" -Value (\$nshLines -join "`r`n") -Encoding UTF8
+  - run: npm run build:exe
+  - uses: actions/upload-artifact@v4
+    with:
+      name: Hatirlatici-Pano-EXE
+      path: dist/*.exe
