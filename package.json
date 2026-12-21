@@ -1,35 +1,35 @@
 {
-  "name": "hatirlatici-pano",
-  "version": "1.0.0",
-  "description": "Kişisel Hatırlatıcı Pano Masaüstü Uygulaması",
-  "author": "Hatirlatici Pano",
-  "main": "main.js",
-  "scripts": {
-    "start": "electron .",
-    "build:exe": "electron-builder --win portable nsis --publish never"
-  },
-  "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
-    "png-to-ico": "^3.0.1"
-  },
-  "build": {
-    "appId": "com.yerel.hatirlaticipano",
-    "productName": "Hatirlatici Pano",
-    "publish": null,
-    "win": {
-      "icon": "icon.ico",
-      "target": [
-        "portable",
-        "nsis"
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Hatırlatıcı Pano"
-    }
-  }
+"name": "hatirlatici-pano",
+"version": "1.0.0",
+"description": "Kişisel Hatırlatıcı Pano Masaüstü Uygulaması",
+"author": "Hatirlatici Pano",
+"main": "main.js",
+"scripts": {
+"start": "electron .",
+"build:exe": "electron-builder --win portable nsis --publish never"
+},
+"devDependencies": {
+"electron": "^33.2.1",
+"electron-builder": "^25.1.8"
+},
+"build": {
+"appId": "com.yerel.hatirlaticipano",
+"productName": "Hatirlatici Pano",
+"publish": null,
+"win": {
+"icon": "icon.ico",
+"target": [
+"portable",
+"nsis"
+]
+},
+"nsis": {
+"oneClick": false,
+"allowToChangeInstallationDirectory": true,
+"createDesktopShortcut": true,
+"createStartMenuShortcut": true,
+"shortcutName": "Hatırlatıcı Pano",
+"include": "installer.nsh"
+}
+}
 }
