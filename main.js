@@ -2,12 +2,20 @@ const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, Notification, scre
 const path = require('path');
 const fs = require('fs');
 
+// Tek örnek (single-instance) kilidi: İkinci kez tıklandığında yeni süreç/tepsi ikonu açmak yerine mevcut pencereyi öne getirir.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
+
 let mainWindow = null;
 let alertWindow = null;
 let tray = null;
 let isQuitting = false;
 let lastKnownState = null;
 let saveBoundsTimer = null;
+let saveStateTimer = null;
+let backgroundCheckTimer = null;
 const triggeredDueKeys = new Set();
 
 function getBackupFilePath() {
@@ -26,7 +34,6 @@ function isValidBounds(bounds) {
   if (typeof x !== 'number' || typeof y !== 'number') return false;
   if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(width) || Number.isNaN(height)) return false;
 
-  // Kaydedilen pencere görünür ekran alanlarından en az birinin içinde mi kontrol et
   const displays = screen.getAllDisplays();
   const centerX = x + width / 2;
   const centerY = y + height / 2;
@@ -76,11 +83,11 @@ function scheduleSaveWindowBounds() {
   if (saveBoundsTimer) clearTimeout(saveBoundsTimer);
   saveBoundsTimer = setTimeout(() => {
     writeWindowBounds();
-  }, 150);
+  }, 250);
 }
 
-function readPersistedState() {
-  if (lastKnownState && typeof lastKnownState === 'object') {
+function readPersistedState(forceDiskReload = false) {
+  if (!forceDiskReload && lastKnownState && typeof lastKnownState === 'object') {
     return lastKnownState;
   }
   try {
@@ -111,6 +118,70 @@ function writePersistedState(jsonStringOrObj) {
   } catch (_) {}
 }
 
+function scheduleSavePersistedState(jsonStringOrObj) {
+  if (saveStateTimer) clearTimeout(saveStateTimer);
+  saveStateTimer = setTimeout(() => {
+    writePersistedState(jsonStringOrObj);
+  }, 150);
+}
+
+function pushLatestStateToRenderer() {
+  try {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const latest = readPersistedState(true);
+    if (latest && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send('sync-state-from-main', JSON.stringify(latest));
+    }
+  } catch (_) {}
+}
+
+function applyBackgroundResourceMode(isHidden) {
+  try {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const wc = mainWindow.webContents;
+    if (!wc || wc.isDestroyed()) return;
+    if (typeof wc.setFrameRate === 'function') {
+      wc.setFrameRate(isHidden ? 1 : 60);
+    }
+  } catch (_) {}
+}
+
+function showMainWindow() {
+  try {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      createWindow();
+      return;
+    }
+    applyBackgroundResourceMode(false);
+    pushLatestStateToRenderer();
+    if (mainWindow.isMinimized()) {
+      mainWindow.restore();
+    }
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.moveTop();
+  } catch (_) {}
+}
+
+function hideMainWindowToBackground() {
+  try {
+    writeWindowBounds();
+    if (saveStateTimer) {
+      clearTimeout(saveStateTimer);
+      saveStateTimer = null;
+    }
+    if (lastKnownState) {
+      writePersistedState(lastKnownState);
+    }
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send('flush-before-close');
+    }
+    mainWindow.hide();
+    applyBackgroundResourceMode(true);
+  } catch (_) {}
+}
+
 function getAutoStartEnabled() {
   try {
     return Boolean(app.getLoginItemSettings().openAtLogin);
@@ -128,7 +199,38 @@ function setAutoStartEnabled(enabled) {
   } catch (_) {}
 }
 
+function cleanupAllAppDataOnUninstall() {
+  try {
+    app.setLoginItemSettings({ openAtLogin: false, path: process.execPath });
+  } catch (_) {}
+
+  try {
+    const targets = [
+      getBackupFilePath(),
+      getBoundsFilePath(),
+      path.join(app.getPath('userData'), 'autostart-initialized.flag')
+    ];
+    targets.forEach((filePath) => {
+      if (filePath && fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    });
+  } catch (_) {}
+
+  try {
+    const userDataDir = app.getPath('userData');
+    if (userDataDir && fs.existsSync(userDataDir)) {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    }
+  } catch (_) {}
+}
+
 function createWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    showMainWindow();
+    return;
+  }
+
   const iconPath = path.join(__dirname, 'icon.ico');
   const savedBounds = readWindowBounds();
 
@@ -142,51 +244,59 @@ function createWindow() {
     resizable: true,
     frame: false,
     transparent: false,
+    show: false,
     backgroundColor: '#121417',
     autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: true,
       preload: path.join(__dirname, 'preload.js')
     }
   });
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
+  mainWindow.once('ready-to-show', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    pushLatestStateToRenderer();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+
   mainWindow.on('move', scheduleSaveWindowBounds);
   mainWindow.on('resize', scheduleSaveWindowBounds);
 
   mainWindow.on('minimize', (e) => {
     e.preventDefault();
-    writeWindowBounds();
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.hide();
-    }
+    hideMainWindowToBackground();
+  });
+
+  mainWindow.on('hide', () => {
+    applyBackgroundResourceMode(true);
+  });
+
+  mainWindow.on('show', () => {
+    applyBackgroundResourceMode(false);
+    pushLatestStateToRenderer();
   });
 
   mainWindow.on('close', (e) => {
     writeWindowBounds();
     if (!isQuitting) {
       e.preventDefault();
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('flush-before-close');
-        setTimeout(() => {
-          if (!isQuitting && mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.hide();
-          }
-        }, 120);
-      }
+      hideMainWindowToBackground();
     }
   });
 }
 
 function buildAlertHtml(payload) {
   const safe = (v) => String(v || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"');
 
   const accent = /^#[0-9a-fA-F]{6}$/.test(payload.accent || '') ? payload.accent : '#3b82f6';
   const priorityLabel = payload.priority === 'high' ? 'YÜKSEK ÖNCELİK' : payload.priority === 'low' ? 'DÜŞÜK ÖNCELİK' : 'ORTA ÖNCELİK';
@@ -336,6 +446,10 @@ function openOverlayAlertWindow(payload) {
     alertWindow.moveTop();
   });
 
+  alertWindow.on('closed', () => {
+    alertWindow = null;
+  });
+
   if (process.platform === 'win32' && mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.flashFrame === 'function') {
     mainWindow.flashFrame(true);
   }
@@ -355,7 +469,7 @@ function openOverlayAlertWindow(payload) {
 
 function applyBackgroundAlertAction(data) {
   if (!data || !data.id) return;
-  const current = readPersistedState();
+  const current = readPersistedState(true);
   if (!current || !Array.isArray(current.items)) return;
   const target = current.items.find((i) => i.id === data.id);
   if (!target) return;
@@ -378,11 +492,12 @@ function applyBackgroundAlertAction(data) {
 
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('alert-action-from-overlay', data);
+    mainWindow.webContents.send('sync-state-from-main', JSON.stringify(current));
   }
 }
 
 function checkBackgroundReminders() {
-  const current = readPersistedState();
+  const current = readPersistedState(false);
   if (!current || !Array.isArray(current.items)) return;
   const settings = current.settings || {};
   if (settings.dueAlerts === false) return;
@@ -416,7 +531,7 @@ function checkBackgroundReminders() {
 
 ipcMain.on('sync-state-snapshot', (_event, jsonString) => {
   if (typeof jsonString === 'string') {
-    writePersistedState(jsonString);
+    scheduleSavePersistedState(jsonString);
   }
 });
 
@@ -433,16 +548,14 @@ ipcMain.on('alert-window-action', (_event, data) => {
 });
 
 ipcMain.on('window-control', (_event, action) => {
-  if (!mainWindow) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
   if (action === 'minimize') {
-    writeWindowBounds();
-    mainWindow.hide();
+    hideMainWindowToBackground();
   } else if (action === 'toggle-maximize') {
     mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
     scheduleSaveWindowBounds();
   } else if (action === 'close') {
-    writeWindowBounds();
-    mainWindow.hide();
+    hideMainWindowToBackground();
   }
 });
 
@@ -451,48 +564,96 @@ ipcMain.on('save-and-close-now', (_event, payload) => {
   writePersistedState(payload);
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.hide();
+    applyBackgroundResourceMode(true);
   }
 });
 
 ipcMain.handle('get-auto-start', () => getAutoStartEnabled());
 ipcMain.on('set-auto-start', (_event, enabled) => setAutoStartEnabled(Boolean(enabled)));
 
+function exitAppCompletely() {
+  writeWindowBounds();
+  if (saveBoundsTimer) clearTimeout(saveBoundsTimer);
+  if (saveStateTimer) clearTimeout(saveStateTimer);
+  if (backgroundCheckTimer) clearInterval(backgroundCheckTimer);
+  isQuitting = true;
+
+  if (tray) {
+    try {
+      tray.destroy();
+    } catch (_) {}
+    tray = null;
+  }
+  if (alertWindow && !alertWindow.isDestroyed()) {
+    alertWindow.destroy();
+    alertWindow = null;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.destroy();
+    mainWindow = null;
+  }
+  app.quit();
+}
+
 function createTray() {
+  if (tray) {
+    try {
+      tray.setToolTip('Hatırlatıcı Pano');
+    } catch (_) {}
+    return;
+  }
+
   const iconPath = path.join(__dirname, 'icon.ico');
-  const icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
+  let icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
+  if (icon.isEmpty()) {
+    icon = nativeImage.createFromDataURL(
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAf0lEQVQ4T2NkoBAwUqifgboG/v//P2RkZGRgYGD4D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T///8GBgaG////D8T/w8AAAMyEBB6w7m2AAAAAElFTkSuQmCC'
+    );
+  }
 
   tray = new Tray(icon);
   tray.setToolTip('Hatırlatıcı Pano');
-  tray.setContextMenu(Menu.fromTemplate([
+  tray.setIgnoreDoubleClickEvents(true);
+
+  const contextMenu = Menu.fromTemplate([
     {
       label: 'Panoyu Göster',
       click: () => {
-        if (mainWindow) {
-          mainWindow.show();
-          mainWindow.focus();
-        }
+        showMainWindow();
+      }
+    },
+    {
+      label: 'Arka Plana Gizle',
+      click: () => {
+        hideMainWindowToBackground();
       }
     },
     { type: 'separator' },
     {
-      label: 'Tamamen Çıkış',
+      label: 'Kapat (Tamamen Çıkış)',
       click: () => {
-        writeWindowBounds();
-        isQuitting = true;
-        if (alertWindow && !alertWindow.isDestroyed()) {
-          alertWindow.destroy();
-        }
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.destroy();
-        }
-        app.quit();
+        exitAppCompletely();
       }
     }
-  ]));
+  ]);
+
+  tray.setContextMenu(contextMenu);
 
   tray.on('click', () => {
-    if (mainWindow) {
-      mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show();
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      createWindow();
+      return;
+    }
+    if (mainWindow.isVisible()) {
+      hideMainWindowToBackground();
+    } else {
+      showMainWindow();
+    }
+  });
+
+  tray.on('right-click', () => {
+    if (tray) {
+      tray.popUpContextMenu(contextMenu);
     }
   });
 }
@@ -510,23 +671,34 @@ function isFirstRunForAutoStart() {
   }
 }
 
+app.on('second-instance', () => {
+  showMainWindow();
+});
+
 app.whenReady().then(() => {
-  readPersistedState();
+  if (process.argv.includes('--cleanup-uninstall')) {
+    cleanupAllAppDataOnUninstall();
+    app.exit(0);
+    return;
+  }
+
+  readPersistedState(true);
   if (!app.getLoginItemSettings().wasOpenedAtLogin && isFirstRunForAutoStart()) {
     setAutoStartEnabled(true);
   }
   createWindow();
   createTray();
   checkBackgroundReminders();
-  setInterval(checkBackgroundReminders, 10000);
+  backgroundCheckTimer = setInterval(checkBackgroundReminders, 30000);
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    showMainWindow();
   });
 });
 
 app.on('before-quit', () => {
   writeWindowBounds();
+  if (saveStateTimer) clearTimeout(saveStateTimer);
 });
 
 app.on('window-all-closed', () => {
